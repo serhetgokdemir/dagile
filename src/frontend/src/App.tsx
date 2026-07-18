@@ -319,7 +319,7 @@ export default function App() {
     <main className="app-shell">
       <section className="hero">
         <br></br>
-        <h1>Dagile</h1>
+        <h1>D'Agile</h1>
         <p className="hero-copy">
           Müşteri İlişkileri Yönetimi birimi için Agile takip uygulaması.
         </p>
