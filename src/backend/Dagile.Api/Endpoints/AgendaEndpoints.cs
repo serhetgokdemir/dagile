@@ -53,6 +53,15 @@ public static class AgendaEndpoints
             return Results.Created($"/api/notes/{created.Id}", AgendaCalendarService.ToDetails(created));
         });
 
+        group.MapPut("/notes/{id:guid}", async (Guid id, UpdateAgendaNoteRequest request, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        {
+            var updated = await repository.UpdateAsync(id, request.Title, request.Content, DateTimeOffset.UtcNow, cancellationToken);
+
+            return updated is null
+                ? Results.NotFound()
+                : Results.Ok(AgendaCalendarService.ToDetails(updated));
+        });
+
         return app;
     }
 }

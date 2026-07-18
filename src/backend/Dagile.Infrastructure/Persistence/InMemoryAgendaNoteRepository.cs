@@ -42,6 +42,20 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         return Task.FromResult(note);
     }
 
+    public Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!notes.TryGetValue(id, out var note))
+        {
+            return Task.FromResult<AgendaNote?>(null);
+        }
+
+        note.Update(note.NoteDate, title, content, timestamp);
+        notes[id] = note;
+        return Task.FromResult<AgendaNote?>(note);
+    }
+
     private void Seed()
     {
         var now = DateTimeOffset.UtcNow;

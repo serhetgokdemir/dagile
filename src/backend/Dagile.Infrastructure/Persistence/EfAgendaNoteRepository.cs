@@ -36,4 +36,18 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
         await context.SaveChangesAsync(cancellationToken);
         return note;
     }
+
+    public async Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, CancellationToken cancellationToken)
+    {
+        var note = await context.AgendaNotes.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (note is null)
+        {
+            return null;
+        }
+
+        note.Update(note.NoteDate, title, content, timestamp);
+        await context.SaveChangesAsync(cancellationToken);
+        return note;
+    }
 }

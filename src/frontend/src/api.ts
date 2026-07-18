@@ -40,6 +40,11 @@ export type CreateAgendaNoteRequest = {
   content: string;
 };
 
+export type UpdateAgendaNoteRequest = {
+  title: string;
+  content: string;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     headers: {
@@ -71,6 +76,13 @@ export function fetchNoteDetails(id: string) {
 export function createAgendaNote(payload: CreateAgendaNoteRequest) {
   return request<AgendaNoteDetails>(`/api/notes`, {
     method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export function updateAgendaNote(id: string, payload: UpdateAgendaNoteRequest) {
+  return request<AgendaNoteDetails>(`/api/notes/${id}`, {
+    method: 'PUT',
     body: JSON.stringify(payload)
   });
 }

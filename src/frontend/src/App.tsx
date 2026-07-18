@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { createAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate } from './api';
+import { createAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate, updateAgendaNote } from './api';
 import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, CalendarMonth } from './api';
 
 const today = new Date();
@@ -28,6 +28,8 @@ export default function App() {
   const [selectedNotes, setSelectedNotes] = useState<AgendaNoteSummary[]>([]);
   const [selectedNote, setSelectedNote] = useState<AgendaNoteDetails | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -67,6 +69,8 @@ export default function App() {
     setSelectedNotes([]);
     setSelectedNote(null);
     setIsAdding(false);
+    setIsEditing(false);
+    setEditingNoteId(null);
     setTitle('');
     setContent('');
   }, [year, month]);
@@ -76,6 +80,8 @@ export default function App() {
       setSelectedNotes([]);
       setSelectedNote(null);
       setIsAdding(false);
+      setIsEditing(false);
+      setEditingNoteId(null);
       setTitle('');
       setContent('');
       return;
@@ -92,6 +98,8 @@ export default function App() {
           setSelectedNotes(notes);
           setSelectedNote(null);
           setIsAdding(false);
+          setIsEditing(false);
+          setEditingNoteId(null);
           setTitle('');
           setContent('');
         }
@@ -132,6 +140,8 @@ export default function App() {
     setSelectedDay(day);
     setSelectedNote(null);
     setIsAdding(false);
+    setIsEditing(false);
+    setEditingNoteId(null);
   }
 
   async function openNote(note: AgendaNoteSummary) {
@@ -139,6 +149,8 @@ export default function App() {
       const details = await fetchNoteDetails(note.id);
       setSelectedNote(details);
       setIsAdding(false);
+      setIsEditing(false);
+      setEditingNoteId(null);
     } catch {
       setSelectedNote({
         id: note.id,
@@ -148,7 +160,39 @@ export default function App() {
         createdAt: note.updatedAt,
         updatedAt: note.updatedAt
       });
+      setIsAdding(false);
+      setIsEditing(false);
+      setEditingNoteId(null);
     }
+  }
+
+  function startCreateNote() {
+    setSelectedNote(null);
+    setIsAdding(true);
+    setIsEditing(false);
+    setEditingNoteId(null);
+    setTitle('');
+    setContent('');
+  }
+
+  function startEditNote() {
+    if (!selectedNote) {
+      return;
+    }
+
+    setIsAdding(true);
+    setIsEditing(true);
+    setEditingNoteId(selectedNote.id);
+    setTitle(selectedNote.title);
+    setContent(selectedNote.content);
+  }
+
+  function closeComposer() {
+    setIsAdding(false);
+    setIsEditing(false);
+    setEditingNoteId(null);
+    setTitle('');
+    setContent('');
   }
 
   async function handleCreateNote(event: FormEvent<HTMLFormElement>) {
@@ -161,15 +205,26 @@ export default function App() {
     setSaving(true);
 
     try {
-      await createAgendaNote({
-        date: selectedDay.date,
-        title,
-        content
-      });
+      if (isEditing && editingNoteId) {
+        const updated = await updateAgendaNote(editingNoteId, {
+          title,
+          content
+        });
+
+        setSelectedNote(updated);
+      } else {
+        await createAgendaNote({
+          date: selectedDay.date,
+          title,
+          content
+        });
+      }
 
       const notes = await fetchNotesForDate(selectedDay.date);
       setSelectedNotes(notes);
       setIsAdding(false);
+      setIsEditing(false);
+      setEditingNoteId(null);
       setTitle('');
       setContent('');
 
@@ -282,8 +337,8 @@ export default function App() {
             {isAdding ? (
               <div className="note-compose-view">
                 <div className="note-pane-header">
-                  <h4>Yeni not</h4>
-                  <button className="ghost-button" type="button" onClick={() => setIsAdding(false)}>
+                  <h4>{isEditing ? 'Notu düzenle' : 'Yeni not'}</h4>
+                  <button className="ghost-button" type="button" onClick={closeComposer}>
                     Geri
                   </button>
                 </div>
@@ -299,7 +354,7 @@ export default function App() {
                   </label>
                   <button className="primary-button" type="submit" disabled={saving}>
                     <span className="button-icon">+</span>
-                    {saving ? 'Kaydediliyor' : 'Kaydet'}
+                    {saving ? 'Kaydediliyor' : isEditing ? 'Düzenle' : 'Kaydet'}
                   </button>
                 </form>
               </div>
@@ -308,7 +363,7 @@ export default function App() {
                 <section className="note-list-pane">
                   <div className="note-pane-header">
                     <h4>Notlar</h4>
-                    <button className="floating-add" type="button" onClick={() => setIsAdding(true)} aria-label="Yeni not ekle">
+                    <button className="floating-add" type="button" onClick={startCreateNote} aria-label="Yeni not ekle">
                       +
                     </button>
                   </div>
@@ -331,7 +386,14 @@ export default function App() {
                 </section>
 
                 <section className="note-detail-pane">
-                  <p className="modal-eyebrow">Detay</p>
+                  <div className="note-pane-header note-detail-header">
+                    <p className="modal-eyebrow">Detay</p>
+                    {selectedNote && (
+                      <button className="ghost-button" type="button" onClick={startEditNote}>
+                        Düzenle
+                      </button>
+                    )}
+                  </div>
                   {selectedNote ? (
                     <article className="detail-card">
                       <h4>{selectedNote.title}</h4>
