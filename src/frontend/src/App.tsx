@@ -31,7 +31,6 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [author, setAuthor] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -70,7 +69,6 @@ export default function App() {
     setIsAdding(false);
     setTitle('');
     setContent('');
-    setAuthor('');
   }, [year, month]);
 
   useEffect(() => {
@@ -80,7 +78,6 @@ export default function App() {
       setIsAdding(false);
       setTitle('');
       setContent('');
-      setAuthor('');
       return;
     }
 
@@ -97,7 +94,6 @@ export default function App() {
           setIsAdding(false);
           setTitle('');
           setContent('');
-          setAuthor('');
         }
       } catch {
         if (active) {
@@ -149,7 +145,6 @@ export default function App() {
         date: selectedDay?.date ?? '',
         title: note.title,
         content: note.contentPreview,
-        author: note.author,
         createdAt: note.updatedAt,
         updatedAt: note.updatedAt
       });
@@ -169,8 +164,7 @@ export default function App() {
       await createAgendaNote({
         date: selectedDay.date,
         title,
-        content,
-        author: author.trim() ? author.trim() : null
+        content
       });
 
       const notes = await fetchNotesForDate(selectedDay.date);
@@ -178,7 +172,6 @@ export default function App() {
       setIsAdding(false);
       setTitle('');
       setContent('');
-      setAuthor('');
 
       const refreshed = await fetchCalendarMonth(year, month);
       setCalendar(refreshed);
@@ -289,68 +282,71 @@ export default function App() {
               </button>
             </header>
 
-            <div className="note-modal-body">
-              <section className="note-list-pane">
+            {isAdding ? (
+              <div className="note-compose-view">
                 <div className="note-pane-header">
-                  <h4>Notlar</h4>
-                  <button className="floating-add" type="button" onClick={() => setIsAdding((value) => !value)} aria-label="Yeni not ekle">
-                    +
+                  <h4>Yeni not</h4>
+                  <button className="ghost-button" type="button" onClick={() => setIsAdding(false)}>
+                    Geri
                   </button>
                 </div>
 
-                <div className="note-list">
-                  {selectedNotes.length === 0 && <div className="empty-state">Bu gün için not yok.</div>}
-
-                  {selectedNotes.map((note) => (
-                    <button
-                      className={`note-list-item ${selectedNote?.id === note.id ? 'active' : ''}`}
-                      type="button"
-                      key={note.id}
-                      onClick={() => void openNote(note)}
-                    >
-                      <strong>{note.title}</strong>
-                      <span>{note.contentPreview}</span>
+                <form className="note-form" onSubmit={handleCreateNote}>
+                  <label>
+                    Başlık
+                    <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
+                  </label>
+                  <label>
+                    Not
+                    <textarea value={content} onChange={(event) => setContent(event.target.value)} required rows={9} />
+                  </label>
+                  <button className="primary-button" type="submit" disabled={saving}>
+                    <span className="button-icon">+</span>
+                    {saving ? 'Kaydediliyor' : 'Kaydet'}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="note-modal-body">
+                <section className="note-list-pane">
+                  <div className="note-pane-header">
+                    <h4>Notlar</h4>
+                    <button className="floating-add" type="button" onClick={() => setIsAdding(true)} aria-label="Yeni not ekle">
+                      +
                     </button>
-                  ))}
-                </div>
+                  </div>
 
-                {isAdding && (
-                  <form className="note-form" onSubmit={handleCreateNote}>
-                    <label>
-                      Başlık
-                      <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
-                    </label>
-                    <label>
-                      Not
-                      <textarea value={content} onChange={(event) => setContent(event.target.value)} required rows={6} />
-                    </label>
-                    <label>
-                      Yazar
-                      <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={120} />
-                    </label>
-                    <button className="primary-button" type="submit" disabled={saving}>
-                      <span className="button-icon">+</span>
-                      {saving ? 'Kaydediliyor' : 'Kaydet'}
-                    </button>
-                  </form>
-                )}
-              </section>
+                  <div className="note-list">
+                    {selectedNotes.length === 0 && <div className="empty-state">Bu gün için not yok.</div>}
 
-              <section className="note-detail-pane">
-                <p className="modal-eyebrow">Detay</p>
-                {selectedNote ? (
-                  <article className="detail-card">
-                    <h4>{selectedNote.title}</h4>
-                    <p className="detail-meta">
-                      {selectedNote.author ?? 'Bilinmeyen yazar'} • {formatDateLabel(selectedNote.date)}
-                    </p>
-                    <p className="detail-content">{selectedNote.content}</p>
-                  </article>
-                ) : (
-                  <div className="empty-state detail-empty">Bir not seçince tam içerik burada görünecek.</div>
-                )}
-              </section>
-            </div>
+                    {selectedNotes.map((note) => (
+                      <button
+                        className={`note-list-item ${selectedNote?.id === note.id ? 'active' : ''}`}
+                        type="button"
+                        key={note.id}
+                        onClick={() => void openNote(note)}
+                      >
+                        <strong>{note.title}</strong>
+                        <span>{note.contentPreview}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="note-detail-pane">
+                  <p className="modal-eyebrow">Detay</p>
+                  {selectedNote ? (
+                    <article className="detail-card">
+                      <h4>{selectedNote.title}</h4>
+                      <p className="detail-meta">{formatDateLabel(selectedNote.date)}</p>
+                      <p className="detail-content">{selectedNote.content}</p>
+                    </article>
+                  ) : (
+                    <div className="empty-state detail-empty">Bir not seçince tam içerik burada görünecek.</div>
+                  )}
+                </section>
+              </div>
+            )}
           </aside>
         </div>
       )}

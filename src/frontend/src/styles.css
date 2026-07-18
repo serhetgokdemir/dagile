@@ -346,12 +346,21 @@ button {
   gap: 18px;
 }
 
+.note-compose-view {
+  display: grid;
+  gap: 18px;
+}
+
 .note-list-pane,
 .note-detail-pane {
   border: 1px solid rgba(17, 17, 17, 0.08);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.78);
   padding: 18px;
+}
+
+.note-compose-view .note-form {
+  margin-top: 0;
 }
 
 .note-pane-header {

@@ -5,6 +5,5 @@ public sealed record AgendaNoteDetailsDto(
     DateOnly Date,
     string Title,
     string Content,
-    string? Author,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

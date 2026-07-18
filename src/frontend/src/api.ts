@@ -2,7 +2,6 @@ export type AgendaNoteSummary = {
   id: string;
   title: string;
   contentPreview: string;
-  author: string | null;
   updatedAt: string;
 };
 
@@ -11,7 +10,6 @@ export type AgendaNoteDetails = {
   date: string;
   title: string;
   content: string;
-  author: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -40,7 +38,6 @@ export type CreateAgendaNoteRequest = {
   date: string;
   title: string;
   content: string;
-  author: string | null;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

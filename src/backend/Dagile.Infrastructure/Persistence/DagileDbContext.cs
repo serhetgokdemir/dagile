@@ -21,7 +21,6 @@ public sealed class DagileDbContext : DbContext
         note.Property(x => x.NoteDate).HasColumnType("date");
         note.Property(x => x.Title).HasMaxLength(200).IsRequired();
         note.Property(x => x.Content).HasColumnType("text").IsRequired();
-        note.Property(x => x.Author).HasMaxLength(120);
         note.Property(x => x.CreatedAt).HasColumnType("timestamptz");
         note.Property(x => x.UpdatedAt).HasColumnType("timestamptz");
 

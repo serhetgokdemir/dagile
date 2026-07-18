@@ -8,13 +8,12 @@ public sealed class AgendaNote
     {
     }
 
-    private AgendaNote(Guid id, DateOnly noteDate, string title, string content, string? author, DateTimeOffset createdAt, DateTimeOffset updatedAt)
+    private AgendaNote(Guid id, DateOnly noteDate, string title, string content, DateTimeOffset createdAt, DateTimeOffset updatedAt)
     {
         Id = id;
         NoteDate = noteDate;
         Title = title;
         Content = content;
-        Author = author;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
     }
@@ -27,13 +26,11 @@ public sealed class AgendaNote
 
     public string Content { get; private set; } = string.Empty;
 
-    public string? Author { get; private set; }
-
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static AgendaNote Create(DateOnly noteDate, string title, string content, string? author, DateTimeOffset timestamp)
+    public static AgendaNote Create(DateOnly noteDate, string title, string content, DateTimeOffset timestamp)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -50,15 +47,14 @@ public sealed class AgendaNote
             noteDate,
             title.Trim(),
             content.Trim(),
-            string.IsNullOrWhiteSpace(author) ? null : author.Trim(),
             timestamp,
             timestamp);
     }
 
-    public static AgendaNote Rehydrate(Guid id, DateOnly noteDate, string title, string content, string? author, DateTimeOffset createdAt, DateTimeOffset updatedAt)
-        => new(id, noteDate, title, content, author, createdAt, updatedAt);
+    public static AgendaNote Rehydrate(Guid id, DateOnly noteDate, string title, string content, DateTimeOffset createdAt, DateTimeOffset updatedAt)
+        => new(id, noteDate, title, content, createdAt, updatedAt);
 
-    public void Update(DateOnly noteDate, string title, string content, string? author, DateTimeOffset timestamp)
+    public void Update(DateOnly noteDate, string title, string content, DateTimeOffset timestamp)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -73,7 +69,6 @@ public sealed class AgendaNote
         NoteDate = noteDate;
         Title = title.Trim();
         Content = content.Trim();
-        Author = string.IsNullOrWhiteSpace(author) ? null : author.Trim();
         UpdatedAt = timestamp;
     }
 

@@ -47,7 +47,7 @@ public static class AgendaEndpoints
         group.MapPost("/notes", async (CreateAgendaNoteRequest request, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
         {
             var now = DateTimeOffset.UtcNow;
-            var note = AgendaNote.Create(request.Date, request.Title, request.Content, request.Author, now);
+            var note = AgendaNote.Create(request.Date, request.Title, request.Content, now);
             var created = await repository.AddAsync(note, cancellationToken);
 
             return Results.Created($"/api/notes/{created.Id}", AgendaCalendarService.ToDetails(created));

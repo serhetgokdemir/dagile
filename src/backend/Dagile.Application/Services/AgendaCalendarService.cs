@@ -61,7 +61,6 @@ public sealed class AgendaCalendarService
         note.NoteDate,
         note.Title,
         note.Content,
-        note.Author,
         note.CreatedAt,
         note.UpdatedAt);
 
@@ -69,7 +68,6 @@ public sealed class AgendaCalendarService
         note.Id,
         note.Title,
         CreatePreview(note.Content),
-        note.Author,
         note.UpdatedAt);
 
     private static int GetMondayIndex(DayOfWeek dayOfWeek) => ((int)dayOfWeek + 6) % 7;
