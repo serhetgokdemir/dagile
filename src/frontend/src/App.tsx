@@ -190,8 +190,8 @@ export default function App() {
   return (
     <main className="app-shell">
       <section className="hero">
-        <p className="eyebrow">Agile ajandası</p>
-        <h1>Kurumsal ekipler için takvim tabanlı not akışı</h1>
+        <br></br>
+        <h1>Dagile</h1>
         <p className="hero-copy">
           Günlere tıkla, notları bloknot tarzında aç, detayları tek pencerede gör. Backend artık
           PostgreSQL ile konuşuyor ve ilk örnek kayıtlarla geliyor.
