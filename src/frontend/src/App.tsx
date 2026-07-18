@@ -321,8 +321,7 @@ export default function App() {
         <br></br>
         <h1>Dagile</h1>
         <p className="hero-copy">
-          Günlere tıkla, notları bloknot tarzında aç, detayları tek pencerede gör. Backend artık
-          PostgreSQL ile konuşuyor ve ilk örnek kayıtlarla geliyor.
+          Müşteri İlişkileri Yönetimi birimi için Agile takip uygulaması.
         </p>
       </section>
 
@@ -330,7 +329,6 @@ export default function App() {
         <header className="calendar-header">
           <div>
             <h2>{calendar?.monthName ?? 'Yükleniyor'}</h2>
-            <p>Pazartesi başlayan düzen, dikdörtgen gün kutuları ve not özetleri</p>
           </div>
           <div className="month-controls">
             <button className="ghost-button" type="button" onClick={goToPreviousMonth}>
