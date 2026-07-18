@@ -398,7 +398,9 @@ export default function App() {
                     <article className="detail-card">
                       <h4>{selectedNote.title}</h4>
                       <p className="detail-meta">{formatDateLabel(selectedNote.date)}</p>
-                      <p className="detail-content">{selectedNote.content}</p>
+                      <div className="detail-content-scroll">
+                        <p className="detail-content">{selectedNote.content}</p>
+                      </div>
                     </article>
                   ) : (
                     <div className="empty-state detail-empty">Bir not seçince tam içerik burada görünecek.</div>

@@ -315,11 +315,16 @@ button {
 
 .note-modal {
   width: min(1120px, 100%);
+  height: min(74vh, 720px);
+  max-height: calc(100vh - 40px);
   background: var(--surface-strong);
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
   padding: 22px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .note-modal-header {
@@ -343,26 +348,38 @@ button {
 }
 
 .note-modal-body {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 18px;
+  align-items: start;
 }
 
 .note-compose-view {
+  flex: 1;
+  min-height: 0;
   display: grid;
   gap: 18px;
 }
 
 .note-list-pane,
 .note-detail-pane {
+  min-height: 0;
   border: 1px solid rgba(17, 17, 17, 0.08);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.78);
   padding: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  align-self: start;
+  max-height: 100%;
 }
 
 .note-compose-view .note-form {
   margin-top: 0;
+  min-height: 0;
 }
 
 .note-pane-header {
@@ -380,8 +397,11 @@ button {
 }
 
 .note-list {
+  min-height: 0;
   display: grid;
   gap: 10px;
+  overflow: auto;
+  padding-right: 2px;
 }
 
 .note-list-item {
@@ -430,9 +450,23 @@ button {
   resize: vertical;
 }
 
+.note-compose-view .note-form textarea {
+  min-height: 0;
+  flex: 1;
+  resize: none;
+  overflow: auto;
+}
+
 .detail-card {
+  min-height: 0;
   display: grid;
   gap: 10px;
+}
+
+.detail-content-scroll {
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
 }
 
 .detail-meta {
@@ -448,7 +482,7 @@ button {
 }
 
 .detail-empty {
-  min-height: 220px;
+  min-height: 0;
   display: grid;
   place-items: center;
   text-align: center;
@@ -488,6 +522,7 @@ button {
 
   .note-modal {
     padding: 16px;
+    height: min(78vh, 720px);
   }
 
   .note-modal-body {
