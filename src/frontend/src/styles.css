@@ -44,9 +44,9 @@ button {
 }
 
 .app-shell {
-  width: min(1240px, calc(100vw - 32px));
+  width: min(1400px, calc(100vw - 12px));
   margin: 0 auto;
-  padding: 40px 0 56px;
+  padding: 20px 0 40px;
 }
 
 .hero {
@@ -85,9 +85,9 @@ button {
   background: var(--surface);
   backdrop-filter: blur(18px);
   border: 1px solid var(--border);
-  border-radius: 32px;
+  border-radius: 8px;
   box-shadow: var(--shadow);
-  padding: 24px;
+  padding: 10px;
 }
 
 .calendar-header {
@@ -176,28 +176,52 @@ button {
 .weekday-row {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 0;
+  margin-bottom: 0;
   color: var(--gray);
   font-weight: 700;
+}
+
+.weekday-row > div {
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-right: 0;
+  background: rgba(255, 255, 255, 0.86);
+  padding: 8px;
+}
+
+.weekday-row > div:last-child {
+  border-right: 1px solid var(--border);
 }
 
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0;
 }
 
 .day-card {
-  min-height: 170px;
-  border-radius: 24px;
+  height: 132px;
+  min-height: 132px;
+  border-radius: 0;
   border: 1px solid var(--border);
+  border-right: 0;
+  border-bottom: 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 245, 243, 0.82));
-  padding: 14px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
+  overflow: hidden;
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.day-card:nth-child(7n) {
+  border-right: 1px solid var(--border);
+}
+
+.day-card:nth-last-child(-n + 7) {
+  border-bottom: 1px solid var(--border);
 }
 
 .day-card:hover,
@@ -215,7 +239,7 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .weekday-label {
@@ -227,45 +251,53 @@ button {
 .day-number {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   background: var(--red-soft);
   color: var(--red);
   font-weight: 800;
+  font-size: 0.8rem;
 }
 
 .note-stack {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .note-chip {
   border: 1px solid rgba(111, 21, 21, 0.18);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(243, 226, 226, 0.8));
   color: var(--black);
-  border-radius: 16px;
+  border-radius: 8px;
   text-align: left;
-  padding: 10px 12px;
-  display: grid;
-  gap: 4px;
+  padding: 8px;
+  display: block;
 }
 
 .note-chip span {
   font-weight: 700;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.9rem;
 }
 
-.note-chip small {
+.note-more {
+  font-size: 0.82rem;
   color: var(--gray);
-  line-height: 1.4;
+  font-weight: 700;
+  padding: 0 4px;
 }
 
 .empty-state {
   border: 1px dashed rgba(17, 17, 17, 0.16);
-  border-radius: 16px;
-  padding: 12px;
+  border-radius: 8px;
+  padding: 8px;
   color: var(--gray);
   background: rgba(255, 255, 255, 0.56);
+  font-size: 0.88rem;
 }
 
 .modal-overlay {
@@ -439,7 +471,8 @@ button {
   }
 
   .day-card {
-    min-height: auto;
+    min-height: 110px;
+    height: 110px;
   }
 
   .note-modal {

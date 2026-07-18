@@ -251,20 +251,19 @@ export default function App() {
 
                     <div className="note-stack">
                       {day.notes.length > 0 ? (
-                        day.notes.slice(0, 3).map((note) => (
+                        <>
                           <button
                             className="note-chip"
-                            key={note.id}
                             type="button"
                             onClick={(event) => {
                               event.stopPropagation();
-                              void openNote(note);
+                              void openNote(day.notes[0]);
                             }}
                           >
-                            <span>{note.title}</span>
-                            <small>{note.contentPreview}</small>
+                            <span>{day.notes[0].title}</span>
                           </button>
-                        ))
+                          {day.notes.length > 1 && <div className="note-more">+{day.notes.length - 1} not</div>}
+                        </>
                       ) : (
                         <div className="empty-state">Not yok</div>
                       )}
