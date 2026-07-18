@@ -33,6 +33,9 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [originalTitle, setOriginalTitle] = useState('');
+  const [originalContent, setOriginalContent] = useState('');
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +76,9 @@ export default function App() {
     setEditingNoteId(null);
     setTitle('');
     setContent('');
+    setOriginalTitle('');
+    setOriginalContent('');
+    setFeedbackMessage(null);
   }, [year, month]);
 
   useEffect(() => {
@@ -84,6 +90,8 @@ export default function App() {
       setEditingNoteId(null);
       setTitle('');
       setContent('');
+      setOriginalTitle('');
+      setOriginalContent('');
       return;
     }
 
@@ -102,6 +110,8 @@ export default function App() {
           setEditingNoteId(null);
           setTitle('');
           setContent('');
+          setOriginalTitle('');
+          setOriginalContent('');
         }
       } catch {
         if (active) {
@@ -142,6 +152,7 @@ export default function App() {
     setIsAdding(false);
     setIsEditing(false);
     setEditingNoteId(null);
+    setFeedbackMessage(null);
   }
 
   async function openNote(note: AgendaNoteSummary) {
@@ -151,6 +162,7 @@ export default function App() {
       setIsAdding(false);
       setIsEditing(false);
       setEditingNoteId(null);
+      setFeedbackMessage(null);
     } catch {
       setSelectedNote({
         id: note.id,
@@ -163,6 +175,7 @@ export default function App() {
       setIsAdding(false);
       setIsEditing(false);
       setEditingNoteId(null);
+      setFeedbackMessage(null);
     }
   }
 
@@ -173,6 +186,9 @@ export default function App() {
     setEditingNoteId(null);
     setTitle('');
     setContent('');
+    setOriginalTitle('');
+    setOriginalContent('');
+    setFeedbackMessage(null);
   }
 
   function startEditNote() {
@@ -185,6 +201,9 @@ export default function App() {
     setEditingNoteId(selectedNote.id);
     setTitle(selectedNote.title);
     setContent(selectedNote.content);
+    setOriginalTitle(selectedNote.title);
+    setOriginalContent(selectedNote.content);
+    setFeedbackMessage(null);
   }
 
   function closeComposer() {
@@ -193,7 +212,11 @@ export default function App() {
     setEditingNoteId(null);
     setTitle('');
     setContent('');
+    setOriginalTitle('');
+    setOriginalContent('');
   }
+
+  const isEditDirty = isEditing && (title !== originalTitle || content !== originalContent);
 
   async function handleCreateNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -227,9 +250,16 @@ export default function App() {
       setEditingNoteId(null);
       setTitle('');
       setContent('');
+      setOriginalTitle('');
+      setOriginalContent('');
+      setFeedbackMessage('Değişiklikler kaydedildi.');
 
       const refreshed = await fetchCalendarMonth(year, month);
       setCalendar(refreshed);
+
+      window.setTimeout(() => {
+        setFeedbackMessage(null);
+      }, 2200);
     } finally {
       setSaving(false);
     }
@@ -334,6 +364,8 @@ export default function App() {
               </button>
             </header>
 
+            {feedbackMessage && <div className="feedback-banner">{feedbackMessage}</div>}
+
             {isAdding ? (
               <div className="note-compose-view">
                 <div className="note-pane-header">
@@ -352,9 +384,9 @@ export default function App() {
                     Not
                     <textarea value={content} onChange={(event) => setContent(event.target.value)} required rows={9} />
                   </label>
-                  <button className="primary-button" type="submit" disabled={saving}>
+                  <button className="primary-button" type="submit" disabled={saving || (isEditing && !isEditDirty)}>
                     <span className="button-icon">+</span>
-                    {saving ? 'Kaydediliyor' : isEditing ? 'Düzenle' : 'Kaydet'}
+                    {saving ? 'Kaydediliyor' : isEditing ? 'Değişiklikleri Kaydet' : 'Kaydet'}
                   </button>
                 </form>
               </div>

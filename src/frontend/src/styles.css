@@ -138,6 +138,12 @@ button {
   box-shadow: 0 10px 24px rgba(17, 17, 17, 0.2);
 }
 
+.primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .button-icon,
 .floating-add {
   display: grid;
@@ -333,6 +339,17 @@ button {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 18px;
+}
+
+.feedback-banner {
+  margin-bottom: 14px;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-left: 4px solid var(--red);
+  border-radius: 16px;
+  background: rgba(243, 226, 226, 0.55);
+  color: var(--black);
+  padding: 10px 14px;
+  font-weight: 600;
 }
 
 .note-modal-header h3 {
