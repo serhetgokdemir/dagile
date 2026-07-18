@@ -248,10 +248,7 @@ export default function App() {
                           <button
                             className="note-chip"
                             type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              void openNote(day.notes[0]);
-                            }}
+                            onClick={() => openDay(day)}
                           >
                             <span>{day.notes[0].title}</span>
                           </button>
