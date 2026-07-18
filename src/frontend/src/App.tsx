@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate, updateAgendaNote } from './api';
 import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, CalendarMonth } from './api';
 
@@ -36,6 +36,44 @@ export default function App() {
   const [originalTitle, setOriginalTitle] = useState('');
   const [originalContent, setOriginalContent] = useState('');
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [feedbackVisible, setFeedbackVisible] = useState(false);
+  const feedbackTimers = useRef<number[]>([]);
+
+  function clearFeedbackTimers() {
+    feedbackTimers.current.forEach((timerId) => window.clearTimeout(timerId));
+    feedbackTimers.current = [];
+  }
+
+  function dismissFeedback() {
+    if (!feedbackMessage) {
+      return;
+    }
+
+    clearFeedbackTimers();
+    setFeedbackVisible(false);
+
+    const clearTimer = window.setTimeout(() => {
+      setFeedbackMessage(null);
+    }, 220);
+
+    feedbackTimers.current.push(clearTimer);
+  }
+
+  function showFeedback(message: string) {
+    clearFeedbackTimers();
+    setFeedbackMessage(message);
+    setFeedbackVisible(true);
+
+    const hideTimer = window.setTimeout(() => {
+      setFeedbackVisible(false);
+      const clearTimer = window.setTimeout(() => {
+        setFeedbackMessage(null);
+      }, 220);
+      feedbackTimers.current.push(clearTimer);
+    }, 2200);
+
+    feedbackTimers.current.push(hideTimer);
+  }
 
   useEffect(() => {
     let active = true;
@@ -68,6 +106,12 @@ export default function App() {
   }, [year, month]);
 
   useEffect(() => {
+    return () => {
+      clearFeedbackTimers();
+    };
+  }, []);
+
+  useEffect(() => {
     setSelectedDay(null);
     setSelectedNotes([]);
     setSelectedNote(null);
@@ -79,6 +123,7 @@ export default function App() {
     setOriginalTitle('');
     setOriginalContent('');
     setFeedbackMessage(null);
+    setFeedbackVisible(false);
   }, [year, month]);
 
   useEffect(() => {
@@ -92,6 +137,8 @@ export default function App() {
       setContent('');
       setOriginalTitle('');
       setOriginalContent('');
+      setFeedbackMessage(null);
+      setFeedbackVisible(false);
       return;
     }
 
@@ -112,6 +159,8 @@ export default function App() {
           setContent('');
           setOriginalTitle('');
           setOriginalContent('');
+          setFeedbackMessage(null);
+          setFeedbackVisible(false);
         }
       } catch {
         if (active) {
@@ -153,6 +202,7 @@ export default function App() {
     setIsEditing(false);
     setEditingNoteId(null);
     setFeedbackMessage(null);
+    setFeedbackVisible(false);
   }
 
   async function openNote(note: AgendaNoteSummary) {
@@ -163,6 +213,7 @@ export default function App() {
       setIsEditing(false);
       setEditingNoteId(null);
       setFeedbackMessage(null);
+      setFeedbackVisible(false);
     } catch {
       setSelectedNote({
         id: note.id,
@@ -176,6 +227,7 @@ export default function App() {
       setIsEditing(false);
       setEditingNoteId(null);
       setFeedbackMessage(null);
+      setFeedbackVisible(false);
     }
   }
 
@@ -189,6 +241,7 @@ export default function App() {
     setOriginalTitle('');
     setOriginalContent('');
     setFeedbackMessage(null);
+    setFeedbackVisible(false);
   }
 
   function startEditNote() {
@@ -204,6 +257,7 @@ export default function App() {
     setOriginalTitle(selectedNote.title);
     setOriginalContent(selectedNote.content);
     setFeedbackMessage(null);
+    setFeedbackVisible(false);
   }
 
   function closeComposer() {
@@ -252,14 +306,10 @@ export default function App() {
       setContent('');
       setOriginalTitle('');
       setOriginalContent('');
-      setFeedbackMessage('Değişiklikler kaydedildi.');
+      showFeedback('Değişiklikler kaydedildi.');
 
       const refreshed = await fetchCalendarMonth(year, month);
       setCalendar(refreshed);
-
-      window.setTimeout(() => {
-        setFeedbackMessage(null);
-      }, 2200);
     } finally {
       setSaving(false);
     }
@@ -364,7 +414,14 @@ export default function App() {
               </button>
             </header>
 
-            {feedbackMessage && <div className="feedback-banner">{feedbackMessage}</div>}
+            {feedbackMessage && (
+              <div className={`feedback-banner ${feedbackVisible ? 'visible' : 'hidden'}`} role="status" aria-live="polite">
+                <span>{feedbackMessage}</span>
+                <button className="feedback-dismiss" type="button" onClick={dismissFeedback} aria-label="Uyarıyı kapat">
+                  ×
+                </button>
+              </div>
+            )}
 
             {isAdding ? (
               <div className="note-compose-view">

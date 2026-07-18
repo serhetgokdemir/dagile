@@ -342,6 +342,10 @@ button {
 }
 
 .feedback-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 14px;
   border: 1px solid rgba(17, 17, 17, 0.12);
   border-left: 4px solid var(--red);
@@ -350,6 +354,36 @@ button {
   color: var(--black);
   padding: 10px 14px;
   font-weight: 600;
+  overflow: hidden;
+  transition: opacity 220ms ease, transform 220ms ease, max-height 220ms ease, margin-bottom 220ms ease, padding 220ms ease;
+  max-height: 70px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.feedback-banner.hidden {
+  max-height: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.feedback-dismiss {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.08);
+  color: var(--black);
+  font-size: 1.2rem;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.feedback-dismiss:hover {
+  background: rgba(17, 17, 17, 0.14);
 }
 
 .note-modal-header h3 {
