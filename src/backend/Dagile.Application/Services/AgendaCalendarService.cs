@@ -1,0 +1,88 @@
+using System.Globalization;
+using Dagile.Application.Abstractions;
+using Dagile.Application.Models;
+using Dagile.Domain;
+
+namespace Dagile.Application.Services;
+
+public sealed class AgendaCalendarService
+{
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+    private static readonly string[] Weekdays = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+    private readonly IAgendaNoteRepository repository;
+
+    public AgendaCalendarService(IAgendaNoteRepository repository)
+    {
+        this.repository = repository;
+    }
+
+    public async Task<CalendarMonthDto> GetMonthAsync(int year, int month, CancellationToken cancellationToken)
+    {
+        var firstDay = new DateOnly(year, month, 1);
+        var lastDay = firstDay.AddMonths(1).AddDays(-1);
+        var gridStart = firstDay.AddDays(-GetMondayIndex(firstDay.DayOfWeek));
+        var gridEnd = lastDay.AddDays(6 - GetMondayIndex(lastDay.DayOfWeek));
+
+        var notes = await repository.GetByRangeAsync(gridStart, gridEnd, cancellationToken);
+        var notesByDate = notes
+            .GroupBy(note => note.NoteDate)
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(note => note.UpdatedAt).ToList());
+
+        var weeks = new List<CalendarWeekDto>();
+        var cursor = gridStart;
+
+        while (cursor <= gridEnd)
+        {
+            var days = new List<CalendarDayDto>(7);
+
+            for (var i = 0; i < 7 && cursor <= gridEnd; i++)
+            {
+                notesByDate.TryGetValue(cursor, out var dayNotes);
+
+                days.Add(new CalendarDayDto(
+                    cursor,
+                    cursor.ToString("dddd", Turkish),
+                    cursor.Day,
+                    cursor.Month == month,
+                    (dayNotes ?? []).Select(ToSummary).ToList()));
+
+                cursor = cursor.AddDays(1);
+            }
+
+            weeks.Add(new CalendarWeekDto(days));
+        }
+
+        return new CalendarMonthDto(year, month, firstDay.ToString("MMMM yyyy", Turkish), Weekdays, weeks);
+    }
+
+    public static AgendaNoteDetailsDto ToDetails(AgendaNote note) => new(
+        note.Id,
+        note.NoteDate,
+        note.Title,
+        note.Content,
+        note.Author,
+        note.CreatedAt,
+        note.UpdatedAt);
+
+    public static AgendaNoteSummaryDto ToSummary(AgendaNote note) => new(
+        note.Id,
+        note.Title,
+        CreatePreview(note.Content),
+        note.Author,
+        note.UpdatedAt);
+
+    private static int GetMondayIndex(DayOfWeek dayOfWeek) => ((int)dayOfWeek + 6) % 7;
+
+    private static string CreatePreview(string content)
+    {
+        const int maxLength = 96;
+
+        if (content.Length <= maxLength)
+        {
+            return content;
+        }
+
+        return content[..maxLength].TrimEnd() + "...";
+    }
+}

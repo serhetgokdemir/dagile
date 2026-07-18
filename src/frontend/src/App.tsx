@@ -1,0 +1,360 @@
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { createAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate } from './api';
+import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, CalendarMonth } from './api';
+
+const today = new Date();
+
+function initialMonthState() {
+  return {
+    year: today.getFullYear(),
+    month: today.getMonth() + 1
+  };
+}
+
+function formatDateLabel(date: string) {
+  return new Intl.DateTimeFormat('tr-TR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date(`${date}T00:00:00`));
+}
+
+export default function App() {
+  const [{ year, month }, setMonthCursor] = useState(initialMonthState);
+  const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
+  const [loadingCalendar, setLoadingCalendar] = useState(true);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<CalendarDay | null>(null);
+  const [selectedNotes, setSelectedNotes] = useState<AgendaNoteSummary[]>([]);
+  const [selectedNote, setSelectedNote] = useState<AgendaNoteDetails | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [author, setAuthor] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCalendar() {
+      setLoadingCalendar(true);
+      setCalendarError(null);
+
+      try {
+        const data = await fetchCalendarMonth(year, month);
+        if (active) {
+          setCalendar(data);
+        }
+      } catch (error) {
+        if (active) {
+          setCalendarError(error instanceof Error ? error.message : 'Takvim yüklenemedi.');
+        }
+      } finally {
+        if (active) {
+          setLoadingCalendar(false);
+        }
+      }
+    }
+
+    void loadCalendar();
+
+    return () => {
+      active = false;
+    };
+  }, [year, month]);
+
+  useEffect(() => {
+    setSelectedDay(null);
+    setSelectedNotes([]);
+    setSelectedNote(null);
+    setIsAdding(false);
+    setTitle('');
+    setContent('');
+    setAuthor('');
+  }, [year, month]);
+
+  useEffect(() => {
+    if (!selectedDay) {
+      setSelectedNotes([]);
+      setSelectedNote(null);
+      setIsAdding(false);
+      setTitle('');
+      setContent('');
+      setAuthor('');
+      return;
+    }
+
+    const daySnapshot = selectedDay;
+
+    let active = true;
+
+    async function loadDayNotes() {
+      try {
+        const notes = await fetchNotesForDate(daySnapshot.date);
+        if (active) {
+          setSelectedNotes(notes);
+          setSelectedNote(null);
+          setIsAdding(false);
+          setTitle('');
+          setContent('');
+          setAuthor('');
+        }
+      } catch {
+        if (active) {
+          setSelectedNotes(daySnapshot.notes);
+        }
+      }
+    }
+
+    void loadDayNotes();
+
+    return () => {
+      active = false;
+    };
+  }, [selectedDay]);
+
+  const dayColumns = useMemo(
+    () => calendar?.weekdayNames ?? ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'],
+    [calendar]
+  );
+
+  const weeks = calendar?.weeks ?? [];
+
+  function goToPreviousMonth() {
+    setMonthCursor(({ year, month }) => (month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 }));
+  }
+
+  function goToToday() {
+    setMonthCursor(initialMonthState());
+  }
+
+  function goToNextMonth() {
+    setMonthCursor(({ year, month }) => (month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 }));
+  }
+
+  function openDay(day: CalendarDay) {
+    setSelectedDay(day);
+    setSelectedNote(null);
+    setIsAdding(false);
+  }
+
+  async function openNote(note: AgendaNoteSummary) {
+    try {
+      const details = await fetchNoteDetails(note.id);
+      setSelectedNote(details);
+      setIsAdding(false);
+    } catch {
+      setSelectedNote({
+        id: note.id,
+        date: selectedDay?.date ?? '',
+        title: note.title,
+        content: note.contentPreview,
+        author: note.author,
+        createdAt: note.updatedAt,
+        updatedAt: note.updatedAt
+      });
+    }
+  }
+
+  async function handleCreateNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!selectedDay) {
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await createAgendaNote({
+        date: selectedDay.date,
+        title,
+        content,
+        author: author.trim() ? author.trim() : null
+      });
+
+      const notes = await fetchNotesForDate(selectedDay.date);
+      setSelectedNotes(notes);
+      setIsAdding(false);
+      setTitle('');
+      setContent('');
+      setAuthor('');
+
+      const refreshed = await fetchCalendarMonth(year, month);
+      setCalendar(refreshed);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <section className="hero">
+        <p className="eyebrow">Agile ajandası</p>
+        <h1>Kurumsal ekipler için takvim tabanlı not akışı</h1>
+        <p className="hero-copy">
+          Günlere tıkla, notları bloknot tarzında aç, detayları tek pencerede gör. Backend artık
+          PostgreSQL ile konuşuyor ve ilk örnek kayıtlarla geliyor.
+        </p>
+      </section>
+
+      <section className="calendar-panel" aria-label="Aylık ajanda takvimi">
+        <header className="calendar-header">
+          <div>
+            <h2>{calendar?.monthName ?? 'Yükleniyor'}</h2>
+            <p>Pazartesi başlayan düzen, dikdörtgen gün kutuları ve not özetleri</p>
+          </div>
+          <div className="month-controls">
+            <button className="ghost-button" type="button" onClick={goToPreviousMonth}>
+              Önceki
+            </button>
+            <button className="ghost-button" type="button" onClick={goToToday}>
+              Bugün
+            </button>
+            <button className="ghost-button" type="button" onClick={goToNextMonth}>
+              Sonraki
+            </button>
+          </div>
+        </header>
+
+        {loadingCalendar && <div className="status-box">Takvim yükleniyor...</div>}
+        {calendarError && <div className="status-box error">{calendarError}</div>}
+
+        {!loadingCalendar && !calendarError && calendar && (
+          <>
+            <div className="weekday-row" aria-hidden="true">
+              {dayColumns.map((weekday) => (
+                <div key={weekday}>{weekday}</div>
+              ))}
+            </div>
+
+            <div className="calendar-grid">
+              {weeks.flatMap((week, weekIndex) =>
+                week.days.map((day) => (
+                  <article
+                    className={`day-card ${day.isCurrentMonth ? 'current' : 'muted'} ${selectedDay?.date === day.date ? 'selected' : ''}`}
+                    key={`${weekIndex}-${day.date}`}
+                    onClick={() => openDay(day)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openDay(day);
+                      }
+                    }}
+                  >
+                    <header>
+                      <span className="weekday-label">{day.dayName}</span>
+                      <span className="day-number">{day.dayNumber}</span>
+                    </header>
+
+                    <div className="note-stack">
+                      {day.notes.length > 0 ? (
+                        day.notes.slice(0, 3).map((note) => (
+                          <button
+                            className="note-chip"
+                            key={note.id}
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void openNote(note);
+                            }}
+                          >
+                            <span>{note.title}</span>
+                            <small>{note.contentPreview}</small>
+                          </button>
+                        ))
+                      ) : (
+                        <div className="empty-state">Not yok</div>
+                      )}
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      {selectedDay && (
+        <div className="modal-overlay" role="presentation" onClick={() => setSelectedDay(null)}>
+          <aside className="note-modal" role="dialog" aria-modal="true" aria-label="Gün notları" onClick={(event) => event.stopPropagation()}>
+            <header className="note-modal-header">
+              <div>
+                <p className="modal-eyebrow">Gün</p>
+                <h3>{formatDateLabel(selectedDay.date)}</h3>
+              </div>
+              <button className="modal-close" type="button" onClick={() => setSelectedDay(null)}>
+                ×
+              </button>
+            </header>
+
+            <div className="note-modal-body">
+              <section className="note-list-pane">
+                <div className="note-pane-header">
+                  <h4>Notlar</h4>
+                  <button className="floating-add" type="button" onClick={() => setIsAdding((value) => !value)} aria-label="Yeni not ekle">
+                    +
+                  </button>
+                </div>
+
+                <div className="note-list">
+                  {selectedNotes.length === 0 && <div className="empty-state">Bu gün için not yok.</div>}
+
+                  {selectedNotes.map((note) => (
+                    <button
+                      className={`note-list-item ${selectedNote?.id === note.id ? 'active' : ''}`}
+                      type="button"
+                      key={note.id}
+                      onClick={() => void openNote(note)}
+                    >
+                      <strong>{note.title}</strong>
+                      <span>{note.contentPreview}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {isAdding && (
+                  <form className="note-form" onSubmit={handleCreateNote}>
+                    <label>
+                      Başlık
+                      <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
+                    </label>
+                    <label>
+                      Not
+                      <textarea value={content} onChange={(event) => setContent(event.target.value)} required rows={6} />
+                    </label>
+                    <label>
+                      Yazar
+                      <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={120} />
+                    </label>
+                    <button className="primary-button" type="submit" disabled={saving}>
+                      <span className="button-icon">+</span>
+                      {saving ? 'Kaydediliyor' : 'Kaydet'}
+                    </button>
+                  </form>
+                )}
+              </section>
+
+              <section className="note-detail-pane">
+                <p className="modal-eyebrow">Detay</p>
+                {selectedNote ? (
+                  <article className="detail-card">
+                    <h4>{selectedNote.title}</h4>
+                    <p className="detail-meta">
+                      {selectedNote.author ?? 'Bilinmeyen yazar'} • {formatDateLabel(selectedNote.date)}
+                    </p>
+                    <p className="detail-content">{selectedNote.content}</p>
+                  </article>
+                ) : (
+                  <div className="empty-state detail-empty">Bir not seçince tam içerik burada görünecek.</div>
+                )}
+              </section>
+            </div>
+          </aside>
+        </div>
+      )}
+    </main>
+  );
+}
