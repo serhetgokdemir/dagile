@@ -82,6 +82,7 @@ export default function App() {
   const [content, setContent] = useState('');
   const [originalTitle, setOriginalTitle] = useState('');
   const [originalContent, setOriginalContent] = useState('');
+  const [originalTagIds, setOriginalTagIds] = useState<string[]>([]);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const feedbackTimers = useRef<number[]>([]);
@@ -533,7 +534,9 @@ export default function App() {
     setContent(selectedNote.content);
     setOriginalTitle(selectedNote.title);
     setOriginalContent(selectedNote.content);
-    setSelectedTagIds(selectedNote.tags.map((tag) => tag.id));
+    const ids = selectedNote.tags.map((tag) => tag.id);
+    setSelectedTagIds(ids);
+    setOriginalTagIds(ids);
     setFeedbackMessage(null);
     setFeedbackVisible(false);
   }
@@ -565,6 +568,7 @@ export default function App() {
     setOriginalTitle('');
     setOriginalContent('');
     setSelectedTagIds([]);
+    setOriginalTagIds([]);
   }
 
   async function handleDeleteNote(noteId: string, noteLabel: string) {
@@ -601,7 +605,14 @@ export default function App() {
     }
   }
 
-  const isEditDirty = isEditing && (title !== originalTitle || content !== originalContent);
+  function tagIdsEqual(a: string[], b: string[]) {
+    if (a.length !== b.length) return false;
+    const sa = new Set(a);
+    return b.every((x) => sa.has(x));
+  }
+
+  const isEditDirty =
+    isEditing && (title !== originalTitle || content !== originalContent || !tagIdsEqual(selectedTagIds, originalTagIds));
 
   async function handleCreateNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -640,6 +651,7 @@ export default function App() {
       setOriginalTitle('');
       setOriginalContent('');
       setSelectedTagIds([]);
+      setOriginalTagIds([]);
       showFeedback('Değişiklikler kaydedildi.');
 
       const refreshed = await fetchCalendarMonth(year, month);
