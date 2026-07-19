@@ -515,6 +515,8 @@ button {
 .note-list-item span {
   color: var(--gray);
   line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .note-form {
@@ -568,6 +570,8 @@ button {
   line-height: 1.75;
   font-size: 1.03rem;
   color: #202020;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .detail-empty {
