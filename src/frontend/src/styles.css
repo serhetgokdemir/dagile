@@ -85,6 +85,7 @@ button {
   border-radius: 8px;
   box-shadow: var(--shadow);
   padding: 10px;
+  overflow-x: auto;
 }
 
 .calendar-header {
@@ -183,6 +184,7 @@ button {
   margin-bottom: 0;
   color: var(--gray);
   font-weight: 700;
+  min-width: 760px;
 }
 
 .weekday-row > div {
@@ -201,6 +203,7 @@ button {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
+  min-width: 760px;
 }
 
 .day-card {
@@ -582,11 +585,6 @@ button {
 }
 
 @media (max-width: 1100px) {
-  .calendar-grid,
-  .weekday-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .calendar-header {
     display: flex;
     flex-direction: column;
@@ -601,11 +599,6 @@ button {
   .app-shell {
     width: min(100vw - 20px, 1240px);
     padding-top: 20px;
-  }
-
-  .calendar-grid,
-  .weekday-row {
-    grid-template-columns: 1fr;
   }
 
   .day-card {
