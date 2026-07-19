@@ -29,6 +29,8 @@ const monthNames = [
   'Aralık'
 ];
 
+const tagColorPalette = ['#f7d7d9', '#d9ecff', '#dcf4da', '#fbe8c7', '#eadcff', '#d7f2f1', '#ffe0cc', '#e4e8ff'];
+
 type TagDraft = {
   key: string;
   id: string | null;
@@ -102,6 +104,11 @@ export default function App() {
   const draftSelectedTags = useMemo(
     () => selectedTagIds.map((tagId) => tags.find((tag) => tag.id === tagId)).filter((tag): tag is AgendaTag => tag !== undefined),
     [selectedTagIds, tags]
+  );
+
+  const composerVisibleTags = useMemo(
+    () => (tags.length > 0 ? draftSelectedTags : selectedNoteTags),
+    [draftSelectedTags, selectedNoteTags, tags.length]
   );
 
   async function loadTags() {
@@ -300,7 +307,7 @@ export default function App() {
       key: `tag-draft-${tagDraftCounter.current}`,
       id: tag?.id ?? null,
       name: tag?.name ?? '',
-      color: tag?.color ?? '#f3e2e2'
+      color: tag?.color ?? tagColorPalette[0]
     };
   }
 
@@ -886,11 +893,11 @@ export default function App() {
 
                     {tagsError && <p className="tag-section-error">{tagsError}</p>}
 
-                    {selectedTagIds.length === 0 ? (
+                    {composerVisibleTags.length === 0 ? (
                       <div className="empty-state tag-empty">Henüz etiket eklenmedi.</div>
                     ) : (
                       <div className="tag-chip-row">
-                        {draftSelectedTags.map((tag) => (
+                        {composerVisibleTags.map((tag) => (
                           <div key={tag.id} className="tag-chip" style={{ backgroundColor: tag.color }}>
                             <span>{tag.name}</span>
                             <button
@@ -1069,13 +1076,19 @@ export default function App() {
                       onChange={(event) => updateTagDraft(draft.key, { name: event.target.value })}
                       placeholder="Etiket adı"
                     />
-                    <input
-                      className="tag-color-input"
-                      type="color"
-                      value={draft.color}
-                      onChange={(event) => updateTagDraft(draft.key, { color: event.target.value })}
-                      aria-label={`${draft.name || 'Yeni etiket'} rengi`}
-                    />
+                    <div className="tag-color-picker" role="radiogroup" aria-label={`${draft.name || 'Yeni etiket'} rengi`}>
+                      {tagColorPalette.map((color) => (
+                        <button
+                          key={color}
+                          className={`tag-color-swatch ${draft.color === color ? 'selected' : ''}`}
+                          type="button"
+                          style={{ backgroundColor: color }}
+                          onClick={() => updateTagDraft(draft.key, { color })}
+                          aria-pressed={draft.color === color}
+                          aria-label={`${draft.name || 'Yeni etiket'} için renk ${color}`}
+                        />
+                      ))}
+                    </div>
                     <button
                       className="icon-button danger"
                       type="button"

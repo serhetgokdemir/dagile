@@ -501,7 +501,7 @@ button {
 
 .tag-manager-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr) auto;
   gap: 10px;
   align-items: center;
 }
@@ -513,13 +513,30 @@ button {
   padding: 12px 14px;
 }
 
-.tag-color-input {
-  width: 56px;
-  height: 44px;
-  padding: 0;
+.tag-color-picker {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  padding: 3px;
   border: 1px solid rgba(17, 17, 17, 0.14);
   border-radius: 14px;
   background: white;
+  overflow: hidden;
+}
+
+.tag-color-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.08);
+}
+
+.tag-color-swatch.selected {
+  border-color: rgba(17, 17, 17, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
 }
 
 .tag-manager-add {
@@ -767,6 +784,8 @@ button {
   min-height: 0;
   display: grid;
   gap: 18px;
+  overflow: auto;
+  padding-right: 4px;
 }
 
 .note-list-pane,
@@ -786,6 +805,12 @@ button {
 .note-compose-view .note-form {
   margin-top: 0;
   min-height: 0;
+}
+
+.note-compose-view .primary-button {
+  margin-top: 4px;
+  position: sticky;
+  bottom: 0;
 }
 
 .note-pane-header {
@@ -994,8 +1019,7 @@ button {
     justify-items: stretch;
   }
 
-  .tag-color-input {
-    width: 100%;
-    height: 44px;
+  .tag-color-picker {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
