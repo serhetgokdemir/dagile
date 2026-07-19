@@ -86,3 +86,13 @@ export function updateAgendaNote(id: string, payload: UpdateAgendaNoteRequest) {
     body: JSON.stringify(payload)
   });
 }
+
+export function deleteAgendaNote(id: string) {
+  return fetch(`/api/notes/${id}`, {
+    method: 'DELETE'
+  }).then((response) => {
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`);
+    }
+  });
+}

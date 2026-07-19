@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { createAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate, updateAgendaNote } from './api';
+import { createAgendaNote, deleteAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate, updateAgendaNote } from './api';
 import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, CalendarMonth } from './api';
 
 const today = new Date();
@@ -270,6 +270,39 @@ export default function App() {
     setOriginalContent('');
   }
 
+  async function handleDeleteNote(noteId: string, noteLabel: string) {
+    const confirmed = window.confirm(`"${noteLabel}" notunu silmek istediğinize emin misiniz?`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await deleteAgendaNote(noteId);
+
+      if (selectedDay) {
+        const notes = await fetchNotesForDate(selectedDay.date);
+        setSelectedNotes(notes);
+        const refreshed = await fetchCalendarMonth(year, month);
+        setCalendar(refreshed);
+      }
+
+      setSelectedNote(null);
+      setIsAdding(false);
+      setIsEditing(false);
+      setEditingNoteId(null);
+      setTitle('');
+      setContent('');
+      setOriginalTitle('');
+      setOriginalContent('');
+      showFeedback('Not silindi.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const isEditDirty = isEditing && (title !== originalTitle || content !== originalContent);
 
   async function handleCreateNote(event: FormEvent<HTMLFormElement>) {
@@ -425,9 +458,23 @@ export default function App() {
               <div className="note-compose-view">
                 <div className="note-pane-header">
                   <h4>{isEditing ? 'Notu düzenle' : 'Yeni not'}</h4>
-                  <button className="ghost-button" type="button" onClick={closeComposer}>
-                    Geri
-                  </button>
+                  <div className="note-editor-actions">
+                    {isEditing && selectedNote && (
+                      <button
+                        className="icon-button danger"
+                        type="button"
+                        onClick={() => void handleDeleteNote(selectedNote.id, selectedNote.title)}
+                        aria-label="Notu sil"
+                        title="Sil"
+                        disabled={saving}
+                      >
+                        <img src="/icons/trash.svg" alt="" aria-hidden="true" />
+                      </button>
+                    )}
+                    <button className="ghost-button" type="button" onClick={closeComposer}>
+                      Geri
+                    </button>
+                  </div>
                 </div>
 
                 <form className="note-form" onSubmit={handleCreateNote}>
@@ -476,9 +523,21 @@ export default function App() {
                   <div className="note-pane-header note-detail-header">
                     <p className="modal-eyebrow">Detay</p>
                     {selectedNote && (
-                      <button className="ghost-button" type="button" onClick={startEditNote}>
-                        Düzenle
-                      </button>
+                      <div className="note-detail-actions">
+                        <button className="ghost-button" type="button" onClick={startEditNote}>
+                          Düzenle
+                        </button>
+                        <button
+                          className="icon-button danger"
+                          type="button"
+                          onClick={() => void handleDeleteNote(selectedNote.id, selectedNote.title)}
+                          aria-label="Notu sil"
+                          title="Sil"
+                          disabled={saving}
+                        >
+                          <img src="/icons/trash.svg" alt="" aria-hidden="true" />
+                        </button>
+                      </div>
                     )}
                   </div>
                   {selectedNote ? (

@@ -438,6 +438,47 @@ button {
   margin-bottom: 14px;
 }
 
+.note-detail-actions,
+.note-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--black);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.icon-button img {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.icon-button.danger {
+  border-color: rgba(145, 27, 27, 0.18);
+  background: rgba(243, 226, 226, 0.9);
+}
+
+.icon-button.danger:hover {
+  border-color: rgba(145, 27, 27, 0.28);
+  background: rgba(243, 226, 226, 1);
+}
+
+.icon-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .note-pane-header h4,
 .detail-card h4 {
   margin: 0;

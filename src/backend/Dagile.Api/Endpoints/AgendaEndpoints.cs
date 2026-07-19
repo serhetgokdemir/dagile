@@ -62,6 +62,15 @@ public static class AgendaEndpoints
                 : Results.Ok(AgendaCalendarService.ToDetails(updated));
         });
 
+        group.MapDelete("/notes/{id:guid}", async (Guid id, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        {
+            var deleted = await repository.DeleteAsync(id, cancellationToken);
+
+            return deleted
+                ? Results.NoContent()
+                : Results.NotFound();
+        });
+
         return app;
     }
 }

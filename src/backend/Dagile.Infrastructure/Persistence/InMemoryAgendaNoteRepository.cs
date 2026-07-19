@@ -56,6 +56,13 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         return Task.FromResult<AgendaNote?>(note);
     }
 
+    public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Task.FromResult(notes.TryRemove(id, out _));
+    }
+
     private void Seed()
     {
         var now = DateTimeOffset.UtcNow;
