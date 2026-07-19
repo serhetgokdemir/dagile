@@ -631,6 +631,9 @@ export default function App() {
                 <div className="note-pane-header">
                   <h4>{isEditing ? 'Notu düzenle' : 'Yeni not'}</h4>
                   <div className="note-editor-actions">
+                    <button className="ghost-button" type="button" onClick={closeComposer}>
+                      Geri
+                    </button>
                     {isEditing && selectedNote && (
                       <button
                         className="icon-button danger"
@@ -643,9 +646,6 @@ export default function App() {
                         <img src="/icons/trash.svg" alt="" aria-hidden="true" />
                       </button>
                     )}
-                    <button className="ghost-button" type="button" onClick={closeComposer}>
-                      Geri
-                    </button>
                   </div>
                 </div>
 
