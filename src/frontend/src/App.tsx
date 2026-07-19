@@ -1,6 +1,17 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { createAgendaNote, deleteAgendaNote, fetchCalendarMonth, fetchNoteDetails, fetchNotesForDate, updateAgendaNote } from './api';
-import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, CalendarMonth } from './api';
+import {
+  createAgendaNote,
+  createAgendaTag,
+  deleteAgendaNote,
+  deleteAgendaTag,
+  fetchCalendarMonth,
+  fetchNoteDetails,
+  fetchNotesForDate,
+  fetchTags,
+  updateAgendaNote,
+  updateAgendaTag
+} from './api';
+import type { AgendaNoteDetails, AgendaNoteSummary, AgendaTag, CalendarDay, CalendarMonth } from './api';
 
 const today = new Date();
 const monthNames = [
@@ -17,6 +28,13 @@ const monthNames = [
   'Kasım',
   'Aralık'
 ];
+
+type TagDraft = {
+  key: string;
+  id: string | null;
+  name: string;
+  color: string;
+};
 
 function initialMonthState() {
   return {
@@ -38,6 +56,16 @@ export default function App() {
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(year);
   const [pickerMonth, setPickerMonth] = useState(month);
+  const [tags, setTags] = useState<AgendaTag[]>([]);
+  const [tagsLoading, setTagsLoading] = useState(true);
+  const [tagsError, setTagsError] = useState<string | null>(null);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [isTagPickerOpen, setIsTagPickerOpen] = useState(false);
+  const [tagPickerSelection, setTagPickerSelection] = useState<string[]>([]);
+  const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
+  const [tagDrafts, setTagDrafts] = useState<TagDraft[]>([]);
+  const [tagManagerSaving, setTagManagerSaving] = useState(false);
+  const [tagManagerError, setTagManagerError] = useState<string | null>(null);
   const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
   const [loadingCalendar, setLoadingCalendar] = useState(true);
   const [calendarError, setCalendarError] = useState<string | null>(null);
@@ -58,12 +86,41 @@ export default function App() {
   const yearWheelRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const monthWheelRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pickerScrollFrame = useRef<number | null>(null);
+  const tagDraftCounter = useRef(0);
 
   const yearOptions = useMemo(() => {
     const startYear = 2020;
     const endYear = Math.max(2030, year);
     return Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index);
   }, [year]);
+
+  const selectedNoteTags = useMemo(
+    () => selectedNote?.tags ?? [],
+    [selectedNote]
+  );
+
+  const draftSelectedTags = useMemo(
+    () => selectedTagIds.map((tagId) => tags.find((tag) => tag.id === tagId)).filter((tag): tag is AgendaTag => tag !== undefined),
+    [selectedTagIds, tags]
+  );
+
+  async function loadTags() {
+    setTagsLoading(true);
+    setTagsError(null);
+
+    try {
+      const data = await fetchTags();
+      setTags(data);
+    } catch (error) {
+      setTagsError(error instanceof Error ? error.message : 'Etiketler yüklenemedi.');
+    } finally {
+      setTagsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadTags();
+  }, []);
 
   function clearFeedbackTimers() {
     feedbackTimers.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -236,6 +293,148 @@ export default function App() {
     setIsMonthPickerOpen(false);
   }
 
+  function createTagDraft(tag?: AgendaTag): TagDraft {
+    tagDraftCounter.current += 1;
+
+    return {
+      key: `tag-draft-${tagDraftCounter.current}`,
+      id: tag?.id ?? null,
+      name: tag?.name ?? '',
+      color: tag?.color ?? '#f3e2e2'
+    };
+  }
+
+  function openTagPicker() {
+    setTagPickerSelection(selectedTagIds);
+    setIsTagManagerOpen(false);
+    setIsTagPickerOpen(true);
+  }
+
+  function closeTagPicker() {
+    setIsTagPickerOpen(false);
+    setTagPickerSelection([]);
+  }
+
+  function commitTagPickerSelection() {
+    setSelectedTagIds((current) => Array.from(new Set([...current, ...tagPickerSelection])));
+    closeTagPicker();
+  }
+
+  function toggleTagPickerTag(tagId: string) {
+    setTagPickerSelection((current) =>
+      current.includes(tagId) ? current.filter((item) => item !== tagId) : [...current, tagId]
+    );
+  }
+
+  function removeSelectedTag(tagId: string) {
+    setSelectedTagIds((current) => current.filter((currentTagId) => currentTagId !== tagId));
+  }
+
+  function openTagManager() {
+    setTagPickerSelection([]);
+    setIsTagPickerOpen(false);
+    setTagManagerError(null);
+    setTagDrafts(tags.map((tag) => createTagDraft(tag)));
+    setIsTagManagerOpen(true);
+  }
+
+  function closeTagManager() {
+    setIsTagManagerOpen(false);
+    setTagManagerError(null);
+  }
+
+  function addTagDraft() {
+    setTagDrafts((current) => [...current, createTagDraft()]);
+  }
+
+  function updateTagDraft(key: string, patch: Partial<Omit<TagDraft, 'key' | 'id'>>) {
+    setTagDrafts((current) => current.map((draft) => (draft.key === key ? { ...draft, ...patch } : draft)));
+  }
+
+  function removeTagDraft(key: string) {
+    setTagDrafts((current) => current.filter((draft) => draft.key !== key));
+  }
+
+  async function refreshSelectedNoteData() {
+    if (!selectedDay) {
+      return;
+    }
+
+    const notes = await fetchNotesForDate(selectedDay.date);
+    setSelectedNotes(notes);
+
+    if (selectedNote) {
+      try {
+        const details = await fetchNoteDetails(selectedNote.id);
+        setSelectedNote(details);
+      } catch {
+        setSelectedNote(null);
+      }
+    }
+
+    const refreshed = await fetchCalendarMonth(year, month);
+    setCalendar(refreshed);
+  }
+
+  async function saveTagManager() {
+    const normalizedDrafts = tagDrafts.map((draft) => ({
+      ...draft,
+      name: draft.name.trim(),
+      color: draft.color.trim()
+    }));
+
+    if (normalizedDrafts.some((draft) => draft.name.length === 0)) {
+      setTagManagerError('Etiket adı boş olamaz.');
+      return;
+    }
+
+    const seenNames = new Set<string>();
+    for (const draft of normalizedDrafts) {
+      const normalizedName = draft.name.toLowerCase();
+
+      if (seenNames.has(normalizedName)) {
+        setTagManagerError('Etiket isimleri benzersiz olmalı.');
+        return;
+      }
+
+      seenNames.add(normalizedName);
+    }
+
+    setTagManagerSaving(true);
+    setTagManagerError(null);
+
+    try {
+      const draftsWithIds = normalizedDrafts.filter((draft): draft is TagDraft & { id: string } => draft.id !== null);
+      const draftsWithoutIds = normalizedDrafts.filter((draft) => draft.id === null);
+
+      for (const draft of draftsWithIds) {
+        await updateAgendaTag(draft.id, { name: draft.name, color: draft.color });
+      }
+
+      for (const draft of draftsWithoutIds) {
+        await createAgendaTag({ name: draft.name, color: draft.color });
+      }
+
+      const removedTags = tags.filter((tag) => !draftsWithIds.some((draft) => draft.id === tag.id));
+
+      for (const tag of removedTags) {
+        await deleteAgendaTag(tag.id);
+      }
+
+      const remainingTagIds = new Set(normalizedDrafts.filter((draft) => draft.id !== null).map((draft) => draft.id as string));
+
+      await loadTags();
+      setSelectedTagIds((current) => current.filter((tagId) => remainingTagIds.has(tagId)));
+      await refreshSelectedNoteData();
+      closeTagManager();
+      showFeedback('Etiketler güncellendi.');
+    } catch (error) {
+      setTagManagerError(error instanceof Error ? error.message : 'Etiketler kaydedilemedi.');
+    } finally {
+      setTagManagerSaving(false);
+    }
+  }
+
   useEffect(() => {
     if (!isMonthPickerOpen) {
       return;
@@ -267,6 +466,7 @@ export default function App() {
     setIsAdding(false);
     setIsEditing(false);
     setEditingNoteId(null);
+    setSelectedTagIds([]);
     setFeedbackMessage(null);
     setFeedbackVisible(false);
   }
@@ -278,6 +478,7 @@ export default function App() {
       setIsAdding(false);
       setIsEditing(false);
       setEditingNoteId(null);
+      setSelectedTagIds([]);
       setFeedbackMessage(null);
       setFeedbackVisible(false);
     } catch {
@@ -286,12 +487,14 @@ export default function App() {
         date: selectedDay?.date ?? '',
         title: note.title,
         content: note.contentPreview,
+        tags: note.tags,
         createdAt: note.updatedAt,
         updatedAt: note.updatedAt
       });
       setIsAdding(false);
       setIsEditing(false);
       setEditingNoteId(null);
+      setSelectedTagIds([]);
       setFeedbackMessage(null);
       setFeedbackVisible(false);
     }
@@ -306,6 +509,7 @@ export default function App() {
     setContent('');
     setOriginalTitle('');
     setOriginalContent('');
+    setSelectedTagIds([]);
     setFeedbackMessage(null);
     setFeedbackVisible(false);
   }
@@ -322,6 +526,7 @@ export default function App() {
     setContent(selectedNote.content);
     setOriginalTitle(selectedNote.title);
     setOriginalContent(selectedNote.content);
+    setSelectedTagIds(selectedNote.tags.map((tag) => tag.id));
     setFeedbackMessage(null);
     setFeedbackVisible(false);
   }
@@ -352,6 +557,7 @@ export default function App() {
     setContent('');
     setOriginalTitle('');
     setOriginalContent('');
+    setSelectedTagIds([]);
   }
 
   async function handleDeleteNote(noteId: string, noteLabel: string) {
@@ -381,6 +587,7 @@ export default function App() {
       setContent('');
       setOriginalTitle('');
       setOriginalContent('');
+      setSelectedTagIds([]);
       showFeedback('Not silindi.');
     } finally {
       setSaving(false);
@@ -402,7 +609,8 @@ export default function App() {
       if (isEditing && editingNoteId) {
         const updated = await updateAgendaNote(editingNoteId, {
           title,
-          content
+          content,
+          tagIds: selectedTagIds
         });
 
         setSelectedNote(updated);
@@ -410,7 +618,8 @@ export default function App() {
         await createAgendaNote({
           date: selectedDay.date,
           title,
-          content
+          content,
+          tagIds: selectedTagIds
         });
       }
 
@@ -423,6 +632,7 @@ export default function App() {
       setContent('');
       setOriginalTitle('');
       setOriginalContent('');
+      setSelectedTagIds([]);
       showFeedback('Değişiklikler kaydedildi.');
 
       const refreshed = await fetchCalendarMonth(year, month);
@@ -435,11 +645,18 @@ export default function App() {
   return (
     <main className="app-shell">
       <section className="hero">
-        <br></br>
-        <h1>D'Agile</h1>
-        <p className="hero-copy">
-          Müşteri İlişkileri Yönetimi birimi için Agile takip uygulaması.
-        </p>
+        <div className="hero-header-row">
+          <div className="hero-copy-block">
+            <h1>D'Agile</h1>
+            <p className="hero-copy">
+              Müşteri İlişkileri Yönetimi birimi için Agile takip uygulaması.
+            </p>
+          </div>
+
+          <button className="ghost-button hero-action-button" type="button" onClick={openTagManager} disabled={tagsLoading}>
+            Etiketleri Düzenle
+          </button>
+        </div>
       </section>
 
       <section className="calendar-panel" aria-label="Aylık ajanda takvimi">
@@ -658,6 +875,39 @@ export default function App() {
                     Not
                     <textarea value={content} onChange={(event) => setContent(event.target.value)} required rows={9} />
                   </label>
+
+                  <div className="tag-section">
+                    <div className="tag-section-header">
+                      <h5>Etiketler</h5>
+                      <button className="ghost-button tag-add-button" type="button" onClick={openTagPicker} disabled={tagsLoading || tags.length === 0}>
+                        Ekle
+                      </button>
+                    </div>
+
+                    {tagsError && <p className="tag-section-error">{tagsError}</p>}
+
+                    {selectedTagIds.length === 0 ? (
+                      <div className="empty-state tag-empty">Henüz etiket eklenmedi.</div>
+                    ) : (
+                      <div className="tag-chip-row">
+                        {draftSelectedTags.map((tag) => (
+                          <div key={tag.id} className="tag-chip" style={{ backgroundColor: tag.color }}>
+                            <span>{tag.name}</span>
+                            <button
+                              className="tag-chip-remove"
+                              type="button"
+                              onClick={() => removeSelectedTag(tag.id)}
+                              aria-label={`${tag.name} etiketini kaldır`}
+                              title="Kaldır"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <button className="primary-button" type="submit" disabled={saving || (isEditing && !isEditDirty)}>
                     <span className="button-icon">+</span>
                     {saving ? 'Kaydediliyor' : isEditing ? 'Değişiklikleri Kaydet' : 'Kaydet'}
@@ -719,6 +969,19 @@ export default function App() {
                       <div className="detail-content-scroll">
                         <p className="detail-content">{selectedNote.content}</p>
                       </div>
+
+                      {selectedNoteTags.length > 0 && (
+                        <div className="tag-section detail-tag-section">
+                          <h5>Etiketler</h5>
+                          <div className="tag-chip-row">
+                            {selectedNoteTags.map((tag) => (
+                              <div key={tag.id} className="tag-chip" style={{ backgroundColor: tag.color }}>
+                                <span>{tag.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </article>
                   ) : (
                     <div className="empty-state detail-empty">Bir not seçince tam içerik burada görünecek.</div>
@@ -726,6 +989,119 @@ export default function App() {
                 </section>
               </div>
             )}
+          </aside>
+        </div>
+      )}
+
+      {isTagPickerOpen && (
+        <div className="tag-picker-overlay" role="presentation" onClick={closeTagPicker}>
+          <aside className="tag-picker-modal" role="dialog" aria-modal="true" aria-label="Etiket seçici" onClick={(event) => event.stopPropagation()}>
+            <header className="month-picker-header">
+              <div>
+                <p className="modal-eyebrow">Etiketler</p>
+                <h3>Etiket ekle</h3>
+              </div>
+              <button className="modal-close" type="button" onClick={closeTagPicker}>
+                ×
+              </button>
+            </header>
+
+            <div className="tag-picker-body">
+              {tags.length === 0 ? (
+                <div className="empty-state">Henüz etiket yok.</div>
+              ) : (
+                <div className="tag-picker-list">
+                  {tags.map((tag) => {
+                    const selected = tagPickerSelection.includes(tag.id);
+
+                    return (
+                      <button
+                        key={tag.id}
+                        className={`tag-picker-option ${selected ? 'active' : ''}`}
+                        type="button"
+                        onClick={() => toggleTagPickerTag(tag.id)}
+                        aria-pressed={selected}
+                        style={{ backgroundColor: tag.color }}
+                      >
+                        <span>{tag.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <footer className="month-picker-footer">
+              <button className="ghost-button" type="button" onClick={closeTagPicker}>
+                Vazgeç
+              </button>
+              <button className="primary-button" type="button" onClick={commitTagPickerSelection}>
+                Ekle
+              </button>
+            </footer>
+          </aside>
+        </div>
+      )}
+
+      {isTagManagerOpen && (
+        <div className="tag-manager-overlay" role="presentation" onClick={closeTagManager}>
+          <aside className="tag-manager-modal" role="dialog" aria-modal="true" aria-label="Etiketleri düzenle" onClick={(event) => event.stopPropagation()}>
+            <header className="month-picker-header">
+              <div>
+                <p className="modal-eyebrow">Etiket ayarları</p>
+                <h3>Etiketleri Düzenle</h3>
+              </div>
+              <button className="modal-close" type="button" onClick={closeTagManager}>
+                ×
+              </button>
+            </header>
+
+            {tagManagerError && <div className="status-box error">{tagManagerError}</div>}
+
+            <div className="tag-manager-body">
+              <div className="tag-manager-list">
+                {tagDrafts.map((draft) => (
+                  <div key={draft.key} className="tag-manager-row">
+                    <input
+                      className="tag-name-input"
+                      type="text"
+                      value={draft.name}
+                      onChange={(event) => updateTagDraft(draft.key, { name: event.target.value })}
+                      placeholder="Etiket adı"
+                    />
+                    <input
+                      className="tag-color-input"
+                      type="color"
+                      value={draft.color}
+                      onChange={(event) => updateTagDraft(draft.key, { color: event.target.value })}
+                      aria-label={`${draft.name || 'Yeni etiket'} rengi`}
+                    />
+                    <button
+                      className="icon-button danger"
+                      type="button"
+                      onClick={() => removeTagDraft(draft.key)}
+                      aria-label="Etiketi sil"
+                      title="Sil"
+                    >
+                      <img src="/icons/trash.svg" alt="" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <button className="ghost-button tag-manager-add" type="button" onClick={addTagDraft}>
+                Yeni etiket ekle
+              </button>
+            </div>
+
+            <footer className="month-picker-footer">
+              <button className="ghost-button" type="button" onClick={closeTagManager} disabled={tagManagerSaving}>
+                Vazgeç
+              </button>
+              <button className="primary-button" type="button" onClick={() => void saveTagManager()} disabled={tagManagerSaving}>
+                {tagManagerSaving ? 'Kaydediliyor' : 'Değişiklikleri Kaydet'}
+              </button>
+            </footer>
           </aside>
         </div>
       )}

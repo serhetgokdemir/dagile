@@ -8,7 +8,7 @@ public sealed class AgendaNote
     {
     }
 
-    private AgendaNote(Guid id, DateOnly noteDate, string title, string content, DateTimeOffset createdAt, DateTimeOffset updatedAt)
+    private AgendaNote(Guid id, DateOnly noteDate, string title, string content, DateTimeOffset createdAt, DateTimeOffset updatedAt, IEnumerable<AgendaTag>? tags)
     {
         Id = id;
         NoteDate = noteDate;
@@ -16,6 +16,7 @@ public sealed class AgendaNote
         Content = content;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
+        SetTags(tags);
     }
 
     public Guid Id { get; private set; }
@@ -30,7 +31,9 @@ public sealed class AgendaNote
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static AgendaNote Create(DateOnly noteDate, string title, string content, DateTimeOffset timestamp)
+    public ICollection<AgendaTag> Tags { get; private set; } = new List<AgendaTag>();
+
+    public static AgendaNote Create(DateOnly noteDate, string title, string content, DateTimeOffset timestamp, IEnumerable<AgendaTag>? tags = null)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -48,13 +51,14 @@ public sealed class AgendaNote
             title.Trim(),
             content.Trim(),
             timestamp,
-            timestamp);
+            timestamp,
+            tags);
     }
 
-    public static AgendaNote Rehydrate(Guid id, DateOnly noteDate, string title, string content, DateTimeOffset createdAt, DateTimeOffset updatedAt)
-        => new(id, noteDate, title, content, createdAt, updatedAt);
+    public static AgendaNote Rehydrate(Guid id, DateOnly noteDate, string title, string content, DateTimeOffset createdAt, DateTimeOffset updatedAt, IEnumerable<AgendaTag>? tags = null)
+        => new(id, noteDate, title, content, createdAt, updatedAt, tags);
 
-    public void Update(DateOnly noteDate, string title, string content, DateTimeOffset timestamp)
+    public void Update(DateOnly noteDate, string title, string content, DateTimeOffset timestamp, IEnumerable<AgendaTag>? tags = null)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -70,6 +74,22 @@ public sealed class AgendaNote
         Title = title.Trim();
         Content = content.Trim();
         UpdatedAt = timestamp;
+        SetTags(tags);
+    }
+
+    public void SetTags(IEnumerable<AgendaTag>? tags)
+    {
+        Tags.Clear();
+
+        if (tags is null)
+        {
+            return;
+        }
+
+        foreach (var tag in tags.GroupBy(item => item.Id).Select(group => group.First()))
+        {
+            Tags.Add(tag);
+        }
     }
 
     public string MonthLabel() => NoteDate.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("tr-TR"));

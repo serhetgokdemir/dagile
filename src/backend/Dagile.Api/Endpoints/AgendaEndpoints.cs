@@ -11,6 +11,51 @@ public static class AgendaEndpoints
     {
         var group = app.MapGroup("/api");
 
+        group.MapGet("/tags", async (IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
+        {
+            var tags = await tagRepository.GetAllAsync(cancellationToken);
+            return Results.Ok(tags.Select(AgendaCalendarService.ToTagDto).ToList());
+        });
+
+        group.MapPost("/tags", async (CreateAgendaTagRequest request, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var tag = AgendaTag.Create(request.Name, request.Color);
+                var created = await tagRepository.AddAsync(tag, cancellationToken);
+                return Results.Created($"/api/tags/{created.Id}", AgendaCalendarService.ToTagDto(created));
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new { message = exception.Message });
+            }
+        });
+
+        group.MapPut("/tags/{id:guid}", async (Guid id, UpdateAgendaTagRequest request, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var updated = await tagRepository.UpdateAsync(id, request.Name, request.Color, cancellationToken);
+
+                return updated is null
+                    ? Results.NotFound()
+                    : Results.Ok(AgendaCalendarService.ToTagDto(updated));
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new { message = exception.Message });
+            }
+        });
+
+        group.MapDelete("/tags/{id:guid}", async (Guid id, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
+        {
+            var deleted = await tagRepository.DeleteAsync(id, cancellationToken);
+
+            return deleted
+                ? Results.NoContent()
+                : Results.NotFound();
+        });
+
         group.MapGet("/calendar/month", async (int year, int month, AgendaCalendarService service, CancellationToken cancellationToken) =>
         {
             if (month is < 1 or > 12)
@@ -44,18 +89,32 @@ public static class AgendaEndpoints
             return Results.Ok(result);
         });
 
-        group.MapPost("/notes", async (CreateAgendaNoteRequest request, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        group.MapPost("/notes", async (CreateAgendaNoteRequest request, IAgendaNoteRepository noteRepository, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
         {
+            var tags = await ResolveTagsAsync(request.TagIds, tagRepository, cancellationToken);
+
+            if (tags is null)
+            {
+                return Results.BadRequest(new { message = "One or more tags were not found." });
+            }
+
             var now = DateTimeOffset.UtcNow;
-            var note = AgendaNote.Create(request.Date, request.Title, request.Content, now);
-            var created = await repository.AddAsync(note, cancellationToken);
+            var note = AgendaNote.Create(request.Date, request.Title, request.Content, now, tags);
+            var created = await noteRepository.AddAsync(note, tags, cancellationToken);
 
             return Results.Created($"/api/notes/{created.Id}", AgendaCalendarService.ToDetails(created));
         });
 
-        group.MapPut("/notes/{id:guid}", async (Guid id, UpdateAgendaNoteRequest request, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        group.MapPut("/notes/{id:guid}", async (Guid id, UpdateAgendaNoteRequest request, IAgendaNoteRepository noteRepository, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
         {
-            var updated = await repository.UpdateAsync(id, request.Title, request.Content, DateTimeOffset.UtcNow, cancellationToken);
+            var tags = await ResolveTagsAsync(request.TagIds, tagRepository, cancellationToken);
+
+            if (tags is null)
+            {
+                return Results.BadRequest(new { message = "One or more tags were not found." });
+            }
+
+            var updated = await noteRepository.UpdateAsync(id, request.Title, request.Content, DateTimeOffset.UtcNow, tags, cancellationToken);
 
             return updated is null
                 ? Results.NotFound()
@@ -72,5 +131,20 @@ public static class AgendaEndpoints
         });
 
         return app;
+    }
+
+    private static async Task<IReadOnlyList<AgendaTag>?> ResolveTagsAsync(IReadOnlyList<Guid>? tagIds, IAgendaTagRepository tagRepository, CancellationToken cancellationToken)
+    {
+        var requestedIds = (tagIds ?? Array.Empty<Guid>())
+            .Distinct()
+            .ToList();
+
+        if (requestedIds.Count == 0)
+        {
+            return [];
+        }
+
+        var tags = await tagRepository.GetByIdsAsync(requestedIds, cancellationToken);
+        return tags.Count == requestedIds.Count ? tags : null;
     }
 }

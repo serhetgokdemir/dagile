@@ -61,6 +61,7 @@ public sealed class AgendaCalendarService
         note.NoteDate,
         note.Title,
         note.Content,
+        note.Tags.Select(ToTagDto).ToList(),
         note.CreatedAt,
         note.UpdatedAt);
 
@@ -68,7 +69,13 @@ public sealed class AgendaCalendarService
         note.Id,
         note.Title,
         CreatePreview(note.Content),
+        note.Tags.Select(ToTagDto).ToList(),
         note.UpdatedAt);
+
+    public static AgendaTagDto ToTagDto(AgendaTag tag) => new(
+        tag.Id,
+        tag.Name,
+        tag.Color);
 
     private static int GetMondayIndex(DayOfWeek dayOfWeek) => ((int)dayOfWeek + 6) % 7;
 

@@ -12,9 +12,12 @@ public sealed class DagileDbContext : DbContext
 
     public DbSet<AgendaNote> AgendaNotes => Set<AgendaNote>();
 
+    public DbSet<AgendaTag> AgendaTags => Set<AgendaTag>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var note = modelBuilder.Entity<AgendaNote>();
+        var tag = modelBuilder.Entity<AgendaTag>();
 
         note.ToTable("agenda_notes");
         note.HasKey(x => x.Id);
@@ -23,6 +26,23 @@ public sealed class DagileDbContext : DbContext
         note.Property(x => x.Content).HasColumnType("text").IsRequired();
         note.Property(x => x.CreatedAt).HasColumnType("timestamptz");
         note.Property(x => x.UpdatedAt).HasColumnType("timestamptz");
+
+        tag.ToTable("agenda_tags");
+        tag.HasKey(x => x.Id);
+        tag.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        tag.Property(x => x.Color).HasMaxLength(32).IsRequired();
+
+        note.HasMany(x => x.Tags)
+            .WithMany(x => x.Notes)
+            .UsingEntity<Dictionary<string, object>>(
+                "agenda_note_tags",
+                join => join.HasOne<AgendaTag>().WithMany().HasForeignKey("TagId").OnDelete(DeleteBehavior.Cascade),
+                join => join.HasOne<AgendaNote>().WithMany().HasForeignKey("NoteId").OnDelete(DeleteBehavior.Cascade),
+                join =>
+                {
+                    join.ToTable("agenda_note_tags");
+                    join.HasKey("NoteId", "TagId");
+                });
 
         base.OnModelCreating(modelBuilder);
     }

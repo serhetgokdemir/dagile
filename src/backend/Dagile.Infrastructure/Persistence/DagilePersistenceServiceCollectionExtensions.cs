@@ -15,10 +15,13 @@ public static class DagilePersistenceServiceCollectionExtensions
         {
             var connectionString = configuration.GetConnectionString("Postgres");
             services.AddDbContext<DagileDbContext>(options => options.UseNpgsql(connectionString));
+            services.AddScoped<IAgendaTagRepository, EfAgendaTagRepository>();
             services.AddScoped<IAgendaNoteRepository, EfAgendaNoteRepository>();
             return services;
         }
 
+        services.AddSingleton<InMemoryAgendaDataStore>();
+        services.AddSingleton<IAgendaTagRepository, InMemoryAgendaTagRepository>();
         services.AddSingleton<IAgendaNoteRepository, InMemoryAgendaNoteRepository>();
 
         return services;

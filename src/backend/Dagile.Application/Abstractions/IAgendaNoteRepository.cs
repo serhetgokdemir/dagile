@@ -8,9 +8,9 @@ public interface IAgendaNoteRepository
 
     Task<AgendaNote?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<AgendaNote> AddAsync(AgendaNote note, CancellationToken cancellationToken);
+    Task<AgendaNote> AddAsync(AgendaNote note, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken);
 
-    Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, CancellationToken cancellationToken);
+    Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken);
 
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

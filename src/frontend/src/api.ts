@@ -1,7 +1,14 @@
+export type AgendaTag = {
+  id: string;
+  name: string;
+  color: string;
+};
+
 export type AgendaNoteSummary = {
   id: string;
   title: string;
   contentPreview: string;
+  tags: AgendaTag[];
   updatedAt: string;
 };
 
@@ -10,6 +17,7 @@ export type AgendaNoteDetails = {
   date: string;
   title: string;
   content: string;
+  tags: AgendaTag[];
   createdAt: string;
   updatedAt: string;
 };
@@ -38,11 +46,23 @@ export type CreateAgendaNoteRequest = {
   date: string;
   title: string;
   content: string;
+  tagIds: string[];
 };
 
 export type UpdateAgendaNoteRequest = {
   title: string;
   content: string;
+  tagIds: string[];
+};
+
+export type CreateAgendaTagRequest = {
+  name: string;
+  color: string;
+};
+
+export type UpdateAgendaTagRequest = {
+  name: string;
+  color: string;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -73,6 +93,10 @@ export function fetchNoteDetails(id: string) {
   return request<AgendaNoteDetails>(`/api/notes/${id}`);
 }
 
+export function fetchTags() {
+  return request<AgendaTag[]>(`/api/tags`);
+}
+
 export function createAgendaNote(payload: CreateAgendaNoteRequest) {
   return request<AgendaNoteDetails>(`/api/notes`, {
     method: 'POST',
@@ -89,6 +113,30 @@ export function updateAgendaNote(id: string, payload: UpdateAgendaNoteRequest) {
 
 export function deleteAgendaNote(id: string) {
   return fetch(`/api/notes/${id}`, {
+    method: 'DELETE'
+  }).then((response) => {
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`);
+    }
+  });
+}
+
+export function createAgendaTag(payload: CreateAgendaTagRequest) {
+  return request<AgendaTag>(`/api/tags`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export function updateAgendaTag(id: string, payload: UpdateAgendaTagRequest) {
+  return request<AgendaTag>(`/api/tags/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  });
+}
+
+export function deleteAgendaTag(id: string) {
+  return fetch(`/api/tags/${id}`, {
     method: 'DELETE'
   }).then((response) => {
     if (!response.ok) {

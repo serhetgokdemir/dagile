@@ -19,6 +19,7 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
             .Where(note => note.NoteDate >= startInclusive && note.NoteDate <= endInclusive)
             .OrderBy(note => note.NoteDate)
             .ThenByDescending(note => note.UpdatedAt)
+            .Include(note => note.Tags)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
@@ -26,27 +27,31 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
     public async Task<AgendaNote?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return await context.AgendaNotes
+            .Include(note => note.Tags)
             .AsNoTracking()
             .FirstOrDefaultAsync(note => note.Id == id, cancellationToken);
     }
 
-    public async Task<AgendaNote> AddAsync(AgendaNote note, CancellationToken cancellationToken)
+    public async Task<AgendaNote> AddAsync(AgendaNote note, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken)
     {
+        note.SetTags(tags);
         await context.AgendaNotes.AddAsync(note, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return note;
     }
 
-    public async Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, CancellationToken cancellationToken)
+    public async Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken)
     {
-        var note = await context.AgendaNotes.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var note = await context.AgendaNotes
+            .Include(item => item.Tags)
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
         if (note is null)
         {
             return null;
         }
 
-        note.Update(note.NoteDate, title, content, timestamp);
+        note.Update(note.NoteDate, title, content, timestamp, tags);
         await context.SaveChangesAsync(cancellationToken);
         return note;
     }
