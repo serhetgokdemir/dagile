@@ -3,6 +3,20 @@ import { createAgendaNote, deleteAgendaNote, fetchCalendarMonth, fetchNoteDetail
 import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, CalendarMonth } from './api';
 
 const today = new Date();
+const monthNames = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık'
+];
 
 function initialMonthState() {
   return {
@@ -21,6 +35,9 @@ function formatDateLabel(date: string) {
 
 export default function App() {
   const [{ year, month }, setMonthCursor] = useState(initialMonthState);
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(year);
+  const [pickerMonth, setPickerMonth] = useState(month);
   const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
   const [loadingCalendar, setLoadingCalendar] = useState(true);
   const [calendarError, setCalendarError] = useState<string | null>(null);
@@ -38,6 +55,15 @@ export default function App() {
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const feedbackTimers = useRef<number[]>([]);
+  const yearWheelRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const monthWheelRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pickerScrollFrame = useRef<number | null>(null);
+
+  const yearOptions = useMemo(() => {
+    const startYear = 2020;
+    const endYear = Math.max(2030, year);
+    return Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index);
+  }, [year]);
 
   function clearFeedbackTimers() {
     feedbackTimers.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -195,6 +221,46 @@ export default function App() {
     setMonthCursor(({ year, month }) => (month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 }));
   }
 
+  function openMonthPicker() {
+    setPickerYear(year);
+    setPickerMonth(month);
+    setIsMonthPickerOpen(true);
+  }
+
+  function closeMonthPicker() {
+    setIsMonthPickerOpen(false);
+  }
+
+  function applyMonthPickerSelection() {
+    setMonthCursor({ year: pickerYear, month: pickerMonth });
+    setIsMonthPickerOpen(false);
+  }
+
+  useEffect(() => {
+    if (!isMonthPickerOpen) {
+      return;
+    }
+
+    if (pickerScrollFrame.current !== null) {
+      window.cancelAnimationFrame(pickerScrollFrame.current);
+    }
+
+    pickerScrollFrame.current = window.requestAnimationFrame(() => {
+      const yearIndex = yearOptions.indexOf(pickerYear);
+      const monthIndex = pickerMonth - 1;
+
+      yearWheelRefs.current[yearIndex]?.scrollIntoView({ block: 'center' });
+      monthWheelRefs.current[monthIndex]?.scrollIntoView({ block: 'center' });
+    });
+
+    return () => {
+      if (pickerScrollFrame.current !== null) {
+        window.cancelAnimationFrame(pickerScrollFrame.current);
+        pickerScrollFrame.current = null;
+      }
+    };
+  }, [isMonthPickerOpen, pickerYear, pickerMonth, yearOptions]);
+
   function openDay(day: CalendarDay) {
     setSelectedDay(day);
     setSelectedNote(null);
@@ -259,6 +325,24 @@ export default function App() {
     setFeedbackMessage(null);
     setFeedbackVisible(false);
   }
+
+  useEffect(() => {
+    if (!isMonthPickerOpen) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsMonthPickerOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMonthPickerOpen]);
 
   function closeComposer() {
     setIsAdding(false);
@@ -361,7 +445,18 @@ export default function App() {
       <section className="calendar-panel" aria-label="Aylık ajanda takvimi">
         <header className="calendar-header">
           <div>
-            <h2>{calendar?.monthName ?? 'Yükleniyor'}</h2>
+            <button
+              className="calendar-month-button"
+              type="button"
+              onClick={openMonthPicker}
+              disabled={!calendar}
+              aria-haspopup="dialog"
+              aria-expanded={isMonthPickerOpen}
+              aria-label="Ay ve yıl seç"
+            >
+              <span className="calendar-month-label">{calendar?.monthName ?? 'Yükleniyor'}</span>
+              <span className="calendar-month-hint">Ay değiştir</span>
+            </button>
           </div>
           <div className="month-controls">
             <button className="ghost-button" type="button" onClick={goToPreviousMonth}>
@@ -375,6 +470,83 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {isMonthPickerOpen && (
+          <div className="month-picker-overlay" role="presentation" onClick={closeMonthPicker}>
+            <aside
+              className="month-picker-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Ay seçici"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <header className="month-picker-header">
+                <div>
+                  <p className="modal-eyebrow">Tarih seç</p>
+                  <h3>Ay ve yıl seç</h3>
+                </div>
+                <button className="modal-close" type="button" onClick={closeMonthPicker}>
+                  ×
+                </button>
+              </header>
+
+              <div className="month-picker-body">
+                <section className="month-picker-column">
+                  <h4>Yıllar</h4>
+                  <div className="month-picker-wheel" aria-label="Yıl listesi">
+                    {yearOptions.map((optionYear) => (
+                      <button
+                        key={optionYear}
+                        ref={(element) => {
+                          yearWheelRefs.current[optionYear - yearOptions[0]] = element;
+                        }}
+                        className={`month-picker-option ${pickerYear === optionYear ? 'active' : ''}`}
+                        type="button"
+                        onClick={() => setPickerYear(optionYear)}
+                        aria-pressed={pickerYear === optionYear}
+                      >
+                        {optionYear}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="month-picker-column">
+                  <h4>Aylar</h4>
+                  <div className="month-picker-wheel" aria-label="Ay listesi">
+                    {monthNames.map((label, index) => {
+                      const optionMonth = index + 1;
+
+                      return (
+                        <button
+                          key={label}
+                          ref={(element) => {
+                            monthWheelRefs.current[index] = element;
+                          }}
+                          className={`month-picker-option ${pickerMonth === optionMonth ? 'active' : ''}`}
+                          type="button"
+                          onClick={() => setPickerMonth(optionMonth)}
+                          aria-pressed={pickerMonth === optionMonth}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+
+              <footer className="month-picker-footer">
+                <button className="ghost-button" type="button" onClick={closeMonthPicker}>
+                  Vazgeç
+                </button>
+                <button className="primary-button" type="button" onClick={applyMonthPickerSelection}>
+                  Git
+                </button>
+              </footer>
+            </aside>
+          </div>
+        )}
 
         {loadingCalendar && <div className="status-box">Takvim yükleniyor...</div>}
         {calendarError && <div className="status-box error">{calendarError}</div>}
