@@ -666,9 +666,9 @@ export default function App() {
       <section className="hero">
         <div className="hero-header-row">
           <div className="hero-copy-block">
-            <h1>D'Agile</h1>
+            <h1>Dagile</h1>
             <p className="hero-copy">
-              Müşteri İlişkileri Yönetimi birimi için Agile takip uygulaması.
+              Etiket/blok bazlı Agile takip uygulaması.
             </p>
           </div>
 
