@@ -5,9 +5,9 @@ BACKEND_PROJECT := $(ROOT_DIR)src/backend/Dagile.Api/Dagile.Api.csproj
 FRONTEND_DIR := $(ROOT_DIR)src/frontend
 COMPOSE_FILE := $(ROOT_DIR)docker-compose.yml
 
-.PHONY: setup postgres-up postgres-down restore build frontend-install frontend-build backend-run frontend-run dev clean
+.PHONY: setup postgres-up postgres-down restore build backend-build frontend-install frontend-build clean
 
-setup: postgres-up restore build frontend-install
+setup: postgres-up restore frontend-install build
 
 postgres-up:
 	docker compose -f $(COMPOSE_FILE) up -d postgres
@@ -19,6 +19,9 @@ restore:
 	dotnet restore $(BACKEND_PROJECT)
 
 build:
+	$(MAKE) backend-build frontend-build
+
+backend-build:
 	dotnet build $(BACKEND_PROJECT)
 
 frontend-install:
@@ -26,15 +29,6 @@ frontend-install:
 
 frontend-build:
 	cd $(FRONTEND_DIR) && npm run build
-
-backend-run:
-	dotnet run --project $(BACKEND_PROJECT)
-
-frontend-run:
-	cd $(FRONTEND_DIR) && npm run dev
-
-dev:
-	$(MAKE) -j2 backend-run frontend-run
 
 clean:
 	dotnet clean $(BACKEND_PROJECT)
