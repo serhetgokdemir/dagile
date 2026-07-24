@@ -66,3 +66,9 @@ API adresleri:
 
 Uygulama PostgreSQL kullanır. `make setup` ve `./scripts/start.sh`, yerel PostgreSQL sunucusunda `dagile` rolü ve veritabanını hazırlar. Gerekirse `src/backend/Dagile.Api/appsettings.json` içindeki bağlantı bilgisini veya `ConnectionStrings__Postgres` ortam değişkenini güncelle.
 
+## Eklemeyi Düşündüklerim
+- Not ekleme  ve düzenleme kısmında markdown tabanlı bir not tutma sistemi
+- "Etiketleri Düzenle" butonunun yanında bulunacak bir "Kaydet ve Çık" butonu ile stop.sh'ı çalıştırmak
+- Etiket tabanlı filtreleme
+- Tarih aralığı tabanlı filtreleme
+- ILIKE tabanlı arama
