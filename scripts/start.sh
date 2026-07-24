@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND_PROJECT="$ROOT_DIR/src/backend/Dagile.Api/Dagile.Api.csproj"
 FRONTEND_DIR="$ROOT_DIR/src/frontend"
+STOP_SCRIPT="$ROOT_DIR/scripts/stop.sh"
+BOOTSTRAP_SCRIPT="$ROOT_DIR/scripts/bootstrap-postgres.sh"
 PID_DIR="/tmp/dagile"
 BACKEND_LOG="/tmp/dagile-backend.log"
 FRONTEND_LOG="/tmp/dagile-frontend.log"
@@ -11,6 +13,21 @@ BACKEND_PID_FILE="$PID_DIR/backend.pid"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 
 mkdir -p "$PID_DIR"
+
+"$STOP_SCRIPT" >/dev/null 2>&1 || true
+
+kill_port_listeners() {
+  local port=$1
+  local pids
+  pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
+
+  if [[ -n "$pids" ]]; then
+    kill $pids >/dev/null 2>&1 || true
+  fi
+}
+
+kill_port_listeners 5093
+kill_port_listeners 5173
 
 if ! command -v dotnet >/dev/null 2>&1; then
   echo "dotnet bulunamadı. .NET SDK kurulu olmalı." >&2
@@ -21,6 +38,8 @@ if ! command -v npm >/dev/null 2>&1; then
   echo "npm bulunamadı. Node.js kurulu olmalı." >&2
   exit 1
 fi
+
+"$BOOTSTRAP_SCRIPT"
 
 cleanup() {
   local exit_code=$?
@@ -45,7 +64,7 @@ BACKEND_PID=$!
 echo "$BACKEND_PID" >"$BACKEND_PID_FILE"
 
 cd "$FRONTEND_DIR"
-npm run dev >"$FRONTEND_LOG" 2>&1 &
+npm run dev -- --port 5173 --strictPort >"$FRONTEND_LOG" 2>&1 &
 FRONTEND_PID=$!
 echo "$FRONTEND_PID" >"$FRONTEND_PID_FILE"
 

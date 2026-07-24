@@ -23,6 +23,19 @@ stop_pid_file() {
 stop_pid_file "$BACKEND_PID_FILE"
 stop_pid_file "$FRONTEND_PID_FILE"
 
+kill_port_listeners() {
+  local port=$1
+  local pids
+  pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
+
+  if [[ -n "$pids" ]]; then
+    kill $pids >/dev/null 2>&1 || true
+  fi
+}
+
+kill_port_listeners 5093
+kill_port_listeners 5173
+
 rm -f "$BACKEND_LOG" "$FRONTEND_LOG"
 
 echo "Dagile kapatıldı."

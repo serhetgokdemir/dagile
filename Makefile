@@ -6,7 +6,7 @@ FRONTEND_DIR := $(ROOT_DIR)src/frontend
 
 .PHONY: setup restore build backend-build frontend-install frontend-build clean
 
-setup: restore frontend-install build
+setup: restore frontend-install postgres-bootstrap build
 
 restore:
 	dotnet restore $(BACKEND_PROJECT)
@@ -22,6 +22,9 @@ frontend-install:
 
 frontend-build:
 	cd $(FRONTEND_DIR) && npm run build
+
+postgres-bootstrap:
+	./scripts/bootstrap-postgres.sh
 
 clean:
 	dotnet clean $(BACKEND_PROJECT)

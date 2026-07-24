@@ -9,6 +9,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - `src/backend/Dagile.Domain`: domain modeli
 - `src/backend/Dagile.Infrastructure`: PostgreSQL/EF Core persistence
 - `src/frontend`: React + TypeScript istemcisi
+- `scripts/bootstrap-postgres.sh`: yerel PostgreSQL hazırlığı
 - `scripts/start.sh`: başlatma scripti
 - `scripts/stop.sh`: kapatma scripti
 - `Makefile`: kurulum ve build komutları
@@ -49,6 +50,8 @@ Uygulamayı kapatma:
 ```
 
 `make setup` bağımlılıkları hazırlar. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` backend ve frontend'i başlatır; PostgreSQL sunucusunun yerel makinede çalışıyor olması gerekir. `./scripts/stop.sh` çalışan süreçleri kapatır.
+Scriptler, uygulamaya ayrılmış 5093 ve 5173 portlarındaki eski dinleyen süreçleri temizler.
+`make setup` bağımlılıkları hazırlar ve yerel PostgreSQL üzerinde `dagile` rolü ile veritabanını oluşturur. `./scripts/start.sh` aynı hazırlığı tekrarlar, ardından backend ve frontend'i başlatır. `./scripts/stop.sh` çalışan süreçleri kapatır.
 
 Backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
 
@@ -62,5 +65,5 @@ API adresleri:
 
 ## PostgreSQL Kurulumu
 
-Uygulama PostgreSQL kullanır. Yerel PostgreSQL sunucusunda `dagile` adında bir veritabanı ve uygulamanın bağlanacağı kullanıcı yapılandırılmış olmalıdır. Gerekirse `src/backend/Dagile.Api/appsettings.json` içindeki bağlantı bilgisini veya `ConnectionStrings__Postgres` ortam değişkenini güncelle.
+Uygulama PostgreSQL kullanır. `make setup` ve `./scripts/start.sh`, yerel PostgreSQL sunucusunda `dagile` rolü ve veritabanını hazırlar. Gerekirse `src/backend/Dagile.Api/appsettings.json` içindeki bağlantı bilgisini veya `ConnectionStrings__Postgres` ortam değişkenini güncelle.
 
