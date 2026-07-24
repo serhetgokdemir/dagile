@@ -7,7 +7,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - `src/backend/Dagile.Api`: ASP.NET Core API
 - `src/backend/Dagile.Application`: use-case ve DTO katmanı
 - `src/backend/Dagile.Domain`: domain modeli
-- `src/backend/Dagile.Infrastructure`: persistence (InMemory + PostgreSQL/EF Core)
+- `src/backend/Dagile.Infrastructure`: PostgreSQL/EF Core persistence
 - `src/frontend`: React + TypeScript istemcisi
 
 ## Özellikler
@@ -20,31 +20,39 @@ Kurumsal ekipler için agile ajandası uygulaması.
 
 ## Çalıştırma (Kronolojik)
 
-1) Backend dependency doğrulama / derleme:
+1) Tek komutlu kurulum ve servisleri ayağa alma:
 
 ```bash
-cd /Users/serhetgokdemir/Desktop/dagile
+make setup
+make backend-run
+make frontend-run
+```
+
+2) Backend dependency doğrulama / derleme:
+
+```bash
 dotnet build src/backend/Dagile.Api/Dagile.Api.csproj
 ```
 
-2) Frontend dependency kurulumu:
+3) Frontend dependency kurulumu:
 
 ```bash
-cd /Users/serhetgokdemir/Desktop/dagile/src/frontend
 npm install
 ```
 
-3) Backend başlatma:
+4) Backend başlatma:
 
 ```bash
-cd /Users/serhetgokdemir/Desktop/dagile
 dotnet run --project src/backend/Dagile.Api/Dagile.Api.csproj
 ```
 
-4) Frontend başlatma:
+Backend PostgreSQL'e bağlanır ve ilk açılışta şemayı oluşturup örnek veriyi yükler.
+
+İstersen sadece veritabanını ayağa kaldırmak için `database/postgres/init.sql` dosyasını da kullanabilirsin; Docker compose bu scripti yeni container'da otomatik çalıştırır.
+
+5) Frontend başlatma:
 
 ```bash
-cd /Users/serhetgokdemir/Desktop/dagile/src/frontend
 npm run dev
 ```
 
@@ -58,19 +66,13 @@ API adresleri:
 - `GET /api/notes/{id}`
 - `POST /api/notes`
 
-## PostgreSQL Modu (Opsiyonel)
+## PostgreSQL Kurulumu
 
-Varsayılan provider `InMemory` olarak gelir; bu sayede Docker/PostgreSQL olmasa da uygulama çalışır.
-
-PostgreSQL'e geçmek için:
-
-1) `src/backend/Dagile.Api/appsettings.json` içinde `Persistence:Provider` değerini `Postgres` yap.
-2) PostgreSQL ayağa kaldır (ör. Docker yüklüyse):
+Uygulama artık PostgreSQL kullanır. Önce veritabanını ayağa kaldır:
 
 ```bash
-cd /Users/serhetgokdemir/Desktop/dagile
 docker compose up -d postgres
 ```
 
-3) Backend'i yeniden başlat.
+Ardından backend'i yeniden başlat. İstersen bunun tamamını `make setup` ile tek seferde çalıştırabilirsin.
 

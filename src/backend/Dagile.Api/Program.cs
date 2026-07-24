@@ -20,11 +20,8 @@ builder.Services.AddScoped<AgendaCalendarService>();
 
 var app = builder.Build();
 
-var provider = app.Configuration["Persistence:Provider"] ?? "InMemory";
-
-if (string.Equals(provider, "Postgres", StringComparison.OrdinalIgnoreCase))
+using (var scope = app.Services.CreateScope())
 {
-	using var scope = app.Services.CreateScope();
 	var dbContext = scope.ServiceProvider.GetRequiredService<DagileDbContext>();
 	await dbContext.Database.EnsureCreatedAsync();
 	await DagileDatabaseSeeder.SeedAsync(dbContext, CancellationToken.None);

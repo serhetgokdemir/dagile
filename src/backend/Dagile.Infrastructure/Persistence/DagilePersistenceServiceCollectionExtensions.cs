@@ -9,20 +9,12 @@ public static class DagilePersistenceServiceCollectionExtensions
 {
     public static IServiceCollection AddDagilePersistence(this IServiceCollection services, IConfiguration configuration)
     {
-        var provider = configuration["Persistence:Provider"] ?? "InMemory";
+        var connectionString = configuration.GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("ConnectionStrings:Postgres must be configured.");
 
-        if (string.Equals(provider, "Postgres", StringComparison.OrdinalIgnoreCase))
-        {
-            var connectionString = configuration.GetConnectionString("Postgres");
-            services.AddDbContext<DagileDbContext>(options => options.UseNpgsql(connectionString));
-            services.AddScoped<IAgendaTagRepository, EfAgendaTagRepository>();
-            services.AddScoped<IAgendaNoteRepository, EfAgendaNoteRepository>();
-            return services;
-        }
-
-        services.AddSingleton<InMemoryAgendaDataStore>();
-        services.AddSingleton<IAgendaTagRepository, InMemoryAgendaTagRepository>();
-        services.AddSingleton<IAgendaNoteRepository, InMemoryAgendaNoteRepository>();
+        services.AddDbContext<DagileDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<IAgendaTagRepository, EfAgendaTagRepository>();
+        services.AddScoped<IAgendaNoteRepository, EfAgendaNoteRepository>();
 
         return services;
     }
