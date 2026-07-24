@@ -3,9 +3,9 @@
   font-family: 'Inter', sans-serif;
   background: white;
   color: #111111;
-  --red: #6f1515;
-  --red-strong: #911b1b;
-  --red-soft: #f3e2e2;
+  --accent: #145c29;
+  --accent-strong: #16682f;
+  --accent-soft: #e6f7ea;
   --black: #111111;
   --gray: #6e6e6e;
   --surface: rgba(255, 255, 255, 0.84);
@@ -72,7 +72,7 @@ button {
 .eyebrow,
 .modal-eyebrow {
   margin: 0;
-  color: var(--red);
+  color: var(--accent);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -284,7 +284,7 @@ button {
 .day-card:hover,
 .day-card.selected {
   transform: translateY(-2px);
-  border-color: rgba(111, 21, 21, 0.28);
+  border-color: rgba(20, 120, 50, 0.28);
   box-shadow: 0 14px 34px rgba(17, 17, 17, 0.1);
 }
 
@@ -311,8 +311,8 @@ button {
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: var(--red-soft);
-  color: var(--red);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 800;
   font-size: 0.8rem;
 }
@@ -323,8 +323,8 @@ button {
 }
 
 .note-chip {
-  border: 1px solid rgba(111, 21, 21, 0.18);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(243, 226, 226, 0.8));
+  border: 1px solid rgba(20, 120, 50, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(230, 245, 234, 0.8));
   color: var(--black);
   border-radius: 8px;
   text-align: left;
@@ -398,9 +398,9 @@ button {
   gap: 12px;
   margin-bottom: 14px;
   border: 1px solid rgba(17, 17, 17, 0.12);
-  border-left: 4px solid var(--red);
+  border-left: 4px solid var(--accent);
   border-radius: 16px;
-  background: rgba(243, 226, 226, 0.55);
+  background: rgba(230, 245, 234, 0.55);
   color: var(--black);
   padding: 10px 14px;
   font-weight: 600;
@@ -495,8 +495,8 @@ button {
 }
 
 .tag-picker-option.active {
-  border-color: rgba(111, 21, 21, 0.28);
-  box-shadow: 0 10px 24px rgba(111, 21, 21, 0.08);
+  border-color: rgba(20, 120, 50, 0.28);
+  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
 }
 
 .tag-manager-row {
@@ -727,9 +727,9 @@ button {
   top: 50%;
   height: 46px;
   transform: translateY(-50%);
-  border-top: 1px solid rgba(111, 21, 21, 0.18);
-  border-bottom: 1px solid rgba(111, 21, 21, 0.18);
-  background: rgba(243, 226, 226, 0.18);
+  border-top: 1px solid rgba(20, 120, 50, 0.18);
+  border-bottom: 1px solid rgba(20, 120, 50, 0.18);
+  background: rgba(230, 245, 234, 0.18);
   border-radius: 16px;
   pointer-events: none;
   z-index: 0;
@@ -750,9 +750,9 @@ button {
 }
 
 .month-picker-option.active {
-  border-color: rgba(111, 21, 21, 0.26);
+  border-color: rgba(20, 120, 50, 0.26);
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 10px 24px rgba(111, 21, 21, 0.08);
+  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
   transform: scale(1.02);
 }
 
@@ -848,13 +848,13 @@ button {
 }
 
 .icon-button.danger {
-  border-color: rgba(145, 27, 27, 0.18);
-  background: rgba(243, 226, 226, 0.9);
+  border-color: rgba(22, 100, 40, 0.18);
+  background: rgba(230, 245, 234, 0.9);
 }
 
 .icon-button.danger:hover {
-  border-color: rgba(145, 27, 27, 0.28);
-  background: rgba(243, 226, 226, 1);
+  border-color: rgba(22, 100, 40, 0.28);
+  background: rgba(230, 245, 234, 1);
 }
 
 .icon-button:disabled {
@@ -887,8 +887,8 @@ button {
 }
 
 .note-list-item.active {
-  border-color: rgba(111, 21, 21, 0.28);
-  box-shadow: 0 10px 24px rgba(111, 21, 21, 0.08);
+  border-color: rgba(20, 120, 50, 0.28);
+  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
 }
 
 .note-list-item strong {
