@@ -5,8 +5,13 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND_PROJECT="$ROOT_DIR/src/backend/Dagile.Api/Dagile.Api.csproj"
 FRONTEND_DIR="$ROOT_DIR/src/frontend"
 COMPOSE_FILE="$ROOT_DIR/docker-compose.yml"
+PID_DIR="/tmp/dagile"
 BACKEND_LOG="/tmp/dagile-backend.log"
 FRONTEND_LOG="/tmp/dagile-frontend.log"
+BACKEND_PID_FILE="$PID_DIR/backend.pid"
+FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
+
+mkdir -p "$PID_DIR"
 
 if command -v docker >/dev/null 2>&1; then
   docker compose -f "$COMPOSE_FILE" up -d postgres
@@ -32,6 +37,7 @@ cleanup() {
   if [[ -n "${FRONTEND_PID:-}" ]] && kill -0 "$FRONTEND_PID" >/dev/null 2>&1; then
     kill "$FRONTEND_PID" >/dev/null 2>&1 || true
   fi
+  rm -f "$BACKEND_PID_FILE" "$FRONTEND_PID_FILE"
   exit "$exit_code"
 }
 
@@ -42,9 +48,11 @@ echo "Frontend logu: $FRONTEND_LOG"
 
 dotnet run --project "$BACKEND_PROJECT" >"$BACKEND_LOG" 2>&1 &
 BACKEND_PID=$!
+echo "$BACKEND_PID" >"$BACKEND_PID_FILE"
 
 cd "$FRONTEND_DIR"
 npm run dev >"$FRONTEND_LOG" 2>&1 &
 FRONTEND_PID=$!
+echo "$FRONTEND_PID" >"$FRONTEND_PID_FILE"
 
 wait "$BACKEND_PID" "$FRONTEND_PID"

@@ -10,7 +10,8 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - `src/backend/Dagile.Infrastructure`: PostgreSQL/EF Core persistence
 - `src/frontend`: React + TypeScript istemcisi
 - `database/postgres`: PostgreSQL init scriptleri
-- `scripts/start.sh`: tek tık start scripti
+- `scripts/start.sh`: başlatma scripti
+- `scripts/stop.sh`: kapatma scripti
 - `Makefile`: kurulum ve build komutları
 
 ## Özellikler
@@ -27,26 +28,28 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - Node.js 20+
 - PostgreSQL 16 veya Docker ile PostgreSQL container'ı
 
-## Çalıştırma (Kronolojik)
+## Kurulum ve Çalıştırma
 
-1) İlk kurulum ve build:
+İlk kurulum:
 
 ```bash
 make setup
 make build
 ```
 
-2) Uygulamayı her açışta başlatma:
+Uygulamayı başlatma:
 
 ```bash
 ./scripts/start.sh
 ```
 
-`make setup` bir kere çalıştırılır; ardından uygulamayı her açmak istediğinde `./scripts/start.sh` yeterlidir.
+Uygulamayı kapatma:
 
-`make setup` backend restore, frontend kurulum ve PostgreSQL hazırlığını yapar. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` PostgreSQL'i, backend'i ve frontend dev sunucusunu birlikte çalıştırır.
+```bash
+./scripts/stop.sh
+```
 
-Script backend ve frontend loglarını `/tmp/dagile-backend.log` ve `/tmp/dagile-frontend.log` içine yazar.
+`make setup` bağımlılıkları hazırlar ve PostgreSQL için gerekli ortamı oluşturur. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` PostgreSQL'i, backend'i ve frontend dev sunucusunu birlikte çalıştırır. `./scripts/stop.sh` çalışan süreçleri kapatır.
 
 Backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
 
@@ -60,11 +63,9 @@ API adresleri:
 
 ## PostgreSQL Kurulumu
 
-Uygulama PostgreSQL kullanır. Normalde `./scripts/start.sh` bunu otomatik dener. Sadece veritabanını ayrı ayağa kaldırmak istersen:
+Uygulama PostgreSQL kullanır. Veritabanını ayrı başlatmak için:
 
 ```bash
 docker compose up -d postgres
 ```
-
-İlk kurulum sonrası günlük kullanımda tekrar `make setup` çalıştırmana gerek yok; sadece `./scripts/start.sh` yeterlidir.
 
