@@ -5,6 +5,14 @@ namespace Dagile.Infrastructure.Persistence;
 
 public static class DagileDatabaseSeeder
 {
+    private static readonly string[] LegacyDemoNoteTitles =
+    [
+        "Sprint Planning",
+        "Retro Notları",
+        "Stakeholder Check-in",
+        "Risk Review"
+    ];
+
     public static async Task SeedAsync(DagileDbContext context, CancellationToken cancellationToken)
     {
         if (!await context.AgendaTags.AnyAsync(cancellationToken))
@@ -17,26 +25,16 @@ public static class DagileDatabaseSeeder
             await context.SaveChangesAsync(cancellationToken);
         }
 
-        var tagsByName = await context.AgendaTags
-            .ToDictionaryAsync(tag => tag.Name, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var legacyNotes = (await context.AgendaNotes
+                .Include(note => note.Tags)
+                .ToListAsync(cancellationToken))
+            .Where(note => LegacyDemoNoteTitles.Contains(note.Title))
+            .ToList();
 
-        if (await context.AgendaNotes.AnyAsync(cancellationToken))
+        if (legacyNotes.Count > 0)
         {
-            return;
+            context.AgendaNotes.RemoveRange(legacyNotes);
+            await context.SaveChangesAsync(cancellationToken);
         }
-
-        var now = DateTimeOffset.UtcNow;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-
-        var samples = new[]
-        {
-            AgendaNote.Create(today, "Sprint Planning", "Bu gün sprint hedeflerini, bağımlılıkları ve riskleri gözden geçirdik.", now.AddDays(-2), [tagsByName["Toplantı"], tagsByName["Task"]]),
-            AgendaNote.Create(today, "Retro Notları", "İletişim akışını sadeleştirme, sprint içinde erken görünürlük ve WIP limiti önerildi.", now.AddDays(-1), [tagsByName["Hatırlatma"]]),
-            AgendaNote.Create(today.AddDays(3), "Stakeholder Check-in", "Paydaşlarla teslimat kapsamı ve öncelik değişikliklerini netleştirdik.", now, [tagsByName["Toplantı"], tagsByName["Mail"]]),
-            AgendaNote.Create(today.AddDays(-5), "Risk Review", "Bağımlı ekip gecikmesi için alternatif plan hazırlandı.", now.AddDays(-3), [tagsByName["Task"], tagsByName["To Do"]])
-        };
-
-        await context.AgendaNotes.AddRangeAsync(samples, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
     }
 }
