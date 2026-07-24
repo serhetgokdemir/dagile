@@ -3,17 +3,10 @@ SHELL := /bin/bash
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 BACKEND_PROJECT := $(ROOT_DIR)src/backend/Dagile.Api/Dagile.Api.csproj
 FRONTEND_DIR := $(ROOT_DIR)src/frontend
-COMPOSE_FILE := $(ROOT_DIR)docker-compose.yml
 
-.PHONY: setup postgres-up postgres-down restore build backend-build frontend-install frontend-build clean
+.PHONY: setup restore build backend-build frontend-install frontend-build clean
 
-setup: postgres-up restore frontend-install build
-
-postgres-up:
-	docker compose -f $(COMPOSE_FILE) up -d postgres
-
-postgres-down:
-	docker compose -f $(COMPOSE_FILE) down
+setup: restore frontend-install build
 
 restore:
 	dotnet restore $(BACKEND_PROJECT)

@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMPOSE_FILE="$ROOT_DIR/docker-compose.yml"
 PID_DIR="/tmp/dagile"
 BACKEND_PID_FILE="$PID_DIR/backend.pid"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
@@ -23,10 +22,6 @@ stop_pid_file() {
 
 stop_pid_file "$BACKEND_PID_FILE"
 stop_pid_file "$FRONTEND_PID_FILE"
-
-if command -v docker >/dev/null 2>&1; then
-  docker compose -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
-fi
 
 rm -f "$BACKEND_LOG" "$FRONTEND_LOG"
 

@@ -9,7 +9,6 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - `src/backend/Dagile.Domain`: domain modeli
 - `src/backend/Dagile.Infrastructure`: PostgreSQL/EF Core persistence
 - `src/frontend`: React + TypeScript istemcisi
-- `database/postgres`: PostgreSQL init scriptleri
 - `scripts/start.sh`: başlatma scripti
 - `scripts/stop.sh`: kapatma scripti
 - `Makefile`: kurulum ve build komutları
@@ -26,7 +25,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 
 - .NET SDK 10
 - Node.js 20+
-- PostgreSQL 16 veya Docker ile PostgreSQL container'ı
+- PostgreSQL 18.x (veya uyumlu bir sürüm)
 
 ## Kurulum ve Çalıştırma
 
@@ -49,7 +48,7 @@ Uygulamayı kapatma:
 ./scripts/stop.sh
 ```
 
-`make setup` bağımlılıkları hazırlar ve PostgreSQL için gerekli ortamı oluşturur. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` PostgreSQL'i, backend'i ve frontend dev sunucusunu birlikte çalıştırır. `./scripts/stop.sh` çalışan süreçleri kapatır.
+`make setup` bağımlılıkları hazırlar. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` backend ve frontend'i başlatır; PostgreSQL sunucusunun yerel makinede çalışıyor olması gerekir. `./scripts/stop.sh` çalışan süreçleri kapatır.
 
 Backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
 
@@ -63,9 +62,5 @@ API adresleri:
 
 ## PostgreSQL Kurulumu
 
-Uygulama PostgreSQL kullanır. Veritabanını ayrı başlatmak için:
-
-```bash
-docker compose up -d postgres
-```
+Uygulama PostgreSQL kullanır. Yerel PostgreSQL sunucusunda `dagile` adında bir veritabanı ve uygulamanın bağlanacağı kullanıcı yapılandırılmış olmalıdır. Gerekirse `src/backend/Dagile.Api/appsettings.json` içindeki bağlantı bilgisini veya `ConnectionStrings__Postgres` ortam değişkenini güncelle.
 

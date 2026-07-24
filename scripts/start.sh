@@ -4,7 +4,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND_PROJECT="$ROOT_DIR/src/backend/Dagile.Api/Dagile.Api.csproj"
 FRONTEND_DIR="$ROOT_DIR/src/frontend"
-COMPOSE_FILE="$ROOT_DIR/docker-compose.yml"
 PID_DIR="/tmp/dagile"
 BACKEND_LOG="/tmp/dagile-backend.log"
 FRONTEND_LOG="/tmp/dagile-frontend.log"
@@ -12,12 +11,6 @@ BACKEND_PID_FILE="$PID_DIR/backend.pid"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 
 mkdir -p "$PID_DIR"
-
-if command -v docker >/dev/null 2>&1; then
-  docker compose -f "$COMPOSE_FILE" up -d postgres
-else
-  echo "Docker bulunamadı. PostgreSQL'in ayrı çalışıyor olması gerekiyor." >&2
-fi
 
 if ! command -v dotnet >/dev/null 2>&1; then
   echo "dotnet bulunamadı. .NET SDK kurulu olmalı." >&2
@@ -45,6 +38,7 @@ trap cleanup EXIT INT TERM
 
 echo "Backend logu: $BACKEND_LOG"
 echo "Frontend logu: $FRONTEND_LOG"
+echo "PostgreSQL sunucusu localhost:5432 üzerinde çalışıyor olmalı."
 
 dotnet run --project "$BACKEND_PROJECT" >"$BACKEND_LOG" 2>&1 &
 BACKEND_PID=$!
