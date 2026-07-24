@@ -13,6 +13,8 @@ BACKEND_PID_FILE="$PID_DIR/backend.pid"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 APP_URL="${DAGILE_APP_URL:-http://localhost:5173}"
 AUTO_OPEN_BROWSER="${DAGILE_AUTO_OPEN:-1}"
+BACKEND_HEALTH_URL="${DAGILE_BACKEND_HEALTH_URL:-http://localhost:5093/health}"
+STARTUP_TIMEOUT_SECONDS="${DAGILE_STARTUP_TIMEOUT:-30}"
 
 mkdir -p "$PID_DIR"
 
@@ -79,6 +81,27 @@ open_browser() {
   fi
 }
 
+wait_for_http() {
+  local url=$1
+  local timeout=$2
+  local elapsed=0
+
+  if ! command -v curl >/dev/null 2>&1; then
+    return 0
+  fi
+
+  while (( elapsed < timeout )); do
+    if curl -fsS "$url" >/dev/null 2>&1; then
+      return 0
+    fi
+
+    sleep 1
+    ((elapsed += 1))
+  done
+
+  return 1
+}
+
 echo "Backend logu: $BACKEND_LOG"
 echo "Frontend logu: $FRONTEND_LOG"
 echo "PostgreSQL sunucusu localhost:5432 üzerinde çalışıyor olmalı."
@@ -91,6 +114,14 @@ cd "$FRONTEND_DIR"
 npm run dev -- --port 5173 --strictPort >"$FRONTEND_LOG" 2>&1 &
 FRONTEND_PID=$!
 echo "$FRONTEND_PID" >"$FRONTEND_PID_FILE"
+
+if ! wait_for_http "$BACKEND_HEALTH_URL" "$STARTUP_TIMEOUT_SECONDS"; then
+  echo "Uyari: backend beklenen surede hazir olmadi ($BACKEND_HEALTH_URL)." >&2
+fi
+
+if ! wait_for_http "$APP_URL" "$STARTUP_TIMEOUT_SECONDS"; then
+  echo "Uyari: frontend beklenen surede hazir olmadi ($APP_URL)." >&2
+fi
 
 open_browser "$APP_URL"
 
