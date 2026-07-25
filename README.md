@@ -2,6 +2,8 @@
 
 Kurumsal ekipler için agile ajandası uygulaması.
 
+![Uygulama içi görünüm](./repo-assets/mainmenu.png)
+
 ## Yapı
 
 - `src/backend/Dagile.Api`: ASP.NET Core API
