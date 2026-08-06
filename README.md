@@ -74,3 +74,4 @@ Uygulama PostgreSQL kullanır. `make setup` ve `./scripts/start.sh`, yerel Postg
 - Etiket tabanlı filtreleme
 - Tarih aralığı tabanlı filtreleme
 - ILIKE tabanlı arama
+- Import ve Export seçenekleriyle notların aktarılması
