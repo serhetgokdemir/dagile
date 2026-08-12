@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import {
   createAgendaNote,
   createAgendaTag,
@@ -51,6 +52,20 @@ function formatDateLabel(date: string) {
     month: 'long',
     year: 'numeric'
   }).format(new Date(`${date}T00:00:00`));
+}
+
+function MarkdownPreview({ content }: { content: string }) {
+  const safeContent = content.trim();
+
+  if (!safeContent) {
+    return <p className="markdown-empty">İçerik yok.</p>;
+  }
+
+  return (
+    <div className="markdown-rendered">
+      <ReactMarkdown>{safeContent}</ReactMarkdown>
+    </div>
+  );
 }
 
 export default function App() {
@@ -890,10 +905,32 @@ export default function App() {
                     Başlık
                     <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
                   </label>
-                  <label>
-                    Not
-                    <textarea value={content} onChange={(event) => setContent(event.target.value)} required rows={9} />
-                  </label>
+                  <div className="markdown-editor-wrap">
+                    <label className="markdown-editor-label">
+                      Not
+                    </label>
+
+                    <div className="markdown-editor-grid">
+                      <textarea
+                        value={content}
+                        onChange={(event) => setContent(event.target.value)}
+                        required
+                        rows={12}
+                        className="markdown-editor-input"
+                        placeholder="# Başlık
+
+- madde 1
+- madde 2
+
+**Kalın** metin, *italik* metin, [link](https://example.com)"
+                      />
+
+                      <div className="markdown-preview-panel">
+                        <div className="markdown-preview-header">Önizleme</div>
+                        <MarkdownPreview content={content} />
+                      </div>
+                    </div>
+                  </div>
 
                   <div className="tag-section">
                     <div className="tag-section-header">
@@ -986,7 +1023,9 @@ export default function App() {
                       <h4>{selectedNote.title}</h4>
                       <p className="detail-meta">{formatDateLabel(selectedNote.date)}</p>
                       <div className="detail-content-scroll">
-                        <p className="detail-content">{selectedNote.content}</p>
+                        <div className="detail-content markdown-content">
+                          <MarkdownPreview content={selectedNote.content} />
+                        </div>
                       </div>
 
                       {selectedNoteTags.length > 0 && (
