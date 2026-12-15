@@ -16,8 +16,11 @@ export function DayNotePreviews({ notes }: { notes: AgendaNoteSummary[] }) {
     const measure = () => {
       const height = stack.getBoundingClientRect().height;
       const row = first.getBoundingClientRect().height;
-      if (!row) return; // Narrow screens show just the total.
-      const gap = parseFloat(getComputedStyle(stack).rowGap);
+      const gap = Number.parseFloat(getComputedStyle(stack).rowGap);
+      // Before CSS loads, rowGap can be "normal". Keep the first row mounted
+      // so ResizeObserver can measure it once the grid is laid out.
+      if (!height || !row || !Number.isFinite(gap)) return;
+
       const allFit = notes.length * (row + gap) - gap <= height;
       const available = height - more.getBoundingClientRect().height;
       setLimit(allFit ? notes.length : Math.max(1, Math.floor(available / (row + gap))));
