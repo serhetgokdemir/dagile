@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { AgendaNoteSummary } from './api';
+import type { AgendaNoteSummary } from '../api';
 
 export function DayNotePreviews({ notes }: { notes: AgendaNoteSummary[] }) {
   const stackRef = useRef<HTMLDivElement>(null);

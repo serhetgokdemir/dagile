@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { DayNotePreviews } from './DayNotePreviews';
+import { MonthPicker } from './MonthPicker';
+import type { useCalendar } from './useCalendar';
+
+type Props = ReturnType<typeof useCalendar>['panel'];
+
+export function CalendarPanel({
+  year, month, calendar, loadingCalendar, calendarError,
+  goToPreviousMonth, goToToday, goToNextMonth, selectMonth, selectedDay, openDay
+}: Props) {
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const dayColumns = calendar?.weekdayNames ?? ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+  const weeks = calendar?.weeks ?? [];
+
+  return (
+    <section className="calendar-panel" aria-label="Aylık ajanda takvimi">
+      <header className="calendar-header">
+        <div>
+          <button
+            className="calendar-month-button"
+            type="button"
+            onClick={() => setIsMonthPickerOpen(true)}
+            disabled={!calendar}
+            aria-haspopup="dialog"
+            aria-expanded={isMonthPickerOpen}
+            aria-label="Ay ve yıl seç"
+          >
+            <span className="calendar-month-label">{calendar?.monthName ?? 'Yükleniyor'}</span>
+            <span className="calendar-month-hint">Ay değiştir</span>
+          </button>
+        </div>
+        <div className="month-controls">
+          <button className="ghost-button" type="button" onClick={goToPreviousMonth}>
+            Önceki
+          </button>
+          <button className="ghost-button" type="button" onClick={goToToday}>
+            Bugün
+          </button>
+          <button className="ghost-button" type="button" onClick={goToNextMonth}>
+            Sonraki
+          </button>
+        </div>
+      </header>
+
+      {isMonthPickerOpen && (
+        <MonthPicker
+          year={year}
+          month={month}
+          onSelect={selectMonth}
+          onClose={() => setIsMonthPickerOpen(false)}
+        />
+      )}
+
+      {loadingCalendar && <div className="status-box">Takvim yükleniyor...</div>}
+      {calendarError && <div className="status-box error">{calendarError}</div>}
+
+      {!loadingCalendar && !calendarError && calendar && (
+        <>
+          <div className="weekday-row" aria-hidden="true">
+            {dayColumns.map((weekday, index) => (
+              <div key={weekday}>
+                <span className="weekday-full">{weekday}</span>
+                <span className="weekday-short">{['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][index]}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="calendar-grid">
+            {weeks.flatMap((week, weekIndex) =>
+              week.days.map((day) => (
+                <article
+                  className={`day-card ${day.isCurrentMonth ? 'current' : 'muted'} ${selectedDay?.date === day.date ? 'selected' : ''}`}
+                  key={`${weekIndex}-${day.date}`}
+                  aria-label={`${day.date} ${day.dayName}, ${day.notes.length} not`}
+                  onClick={() => openDay(day)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openDay(day);
+                    }
+                  }}
+                >
+                  <header>
+                    <span className="weekday-label">{day.dayName}</span>
+                    <span className="day-number">{day.dayNumber}</span>
+                  </header>
+
+                  <DayNotePreviews notes={day.notes} />
+                </article>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

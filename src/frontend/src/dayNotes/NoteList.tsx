@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AgendaNoteSummary } from './api';
+import type { AgendaNoteSummary } from '../api';
 
 type Props = {
   notes: AgendaNoteSummary[];
