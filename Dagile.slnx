@@ -1,2 +1,13 @@
 <Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/backend/">
+    <Project Path="src/backend/Dagile.Api/Dagile.Api.csproj" />
+    <Project Path="src/backend/Dagile.Application/Dagile.Application.csproj" />
+    <Project Path="src/backend/Dagile.Domain/Dagile.Domain.csproj" />
+    <Project Path="src/backend/Dagile.Infrastructure/Dagile.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/backend/">
+    <Project Path="tests/backend/Dagile.UnitTests/Dagile.UnitTests.csproj" />
+  </Folder>
 </Solution>

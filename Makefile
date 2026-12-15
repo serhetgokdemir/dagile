@@ -2,9 +2,10 @@ SHELL := /bin/bash
 
 ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 BACKEND_PROJECT := $(ROOT_DIR)src/backend/Dagile.Api/Dagile.Api.csproj
+BACKEND_TEST_PROJECT := $(ROOT_DIR)tests/backend/Dagile.UnitTests/Dagile.UnitTests.csproj
 FRONTEND_DIR := $(ROOT_DIR)src/frontend
 
-.PHONY: setup restore build backend-build frontend-install frontend-build clean
+.PHONY: setup restore build backend-build frontend-install frontend-build test backend-test frontend-test clean
 
 setup: restore frontend-install postgres-bootstrap build
 
@@ -22,6 +23,14 @@ frontend-install:
 
 frontend-build:
 	cd $(FRONTEND_DIR) && npm run build
+
+test: backend-test frontend-test
+
+backend-test:
+	dotnet test $(BACKEND_TEST_PROJECT)
+
+frontend-test:
+	cd $(FRONTEND_DIR) && npm test
 
 postgres-bootstrap:
 	./scripts/bootstrap-postgres.sh

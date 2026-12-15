@@ -1,0 +1,108 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as api from '../../src/api';
+import { useDayNotes } from '../../src/dayNotes/useDayNotes';
+import { date, day, details, summary } from '../fixtures';
+
+vi.mock('../../src/api');
+
+const notes = [summary('A'), summary('B')];
+
+async function renderDay(snapshot: api.AgendaNoteSummary[] = []) {
+  const options = { day: day(snapshot), onReordered: vi.fn(), onRefresh: vi.fn() };
+  const { result } = renderHook(() => useDayNotes(options));
+  await waitFor(() => expect(result.current.notes).toEqual(notes));
+  return { result, ...options };
+}
+
+describe('useDayNotes', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(api.fetchNotesForDate).mockResolvedValue(notes);
+  });
+
+  it('falls back to the calendar summaries if the day request fails', async () => {
+    vi.mocked(api.fetchNotesForDate).mockRejectedValueOnce(new Error('Offline'));
+
+    const { result } = await renderDay(notes);
+
+    expect(api.fetchNotesForDate).toHaveBeenCalledWith(date);
+    expect(result.current.notes).toEqual(notes);
+  });
+
+  it('publishes the new order to the calendar only after the server accepts it', async () => {
+    const { result, onReordered } = await renderDay();
+    const next = [notes[1], notes[0]];
+    let accept!: (ok: boolean) => void;
+    vi.mocked(api.reorderAgendaNotes).mockReturnValueOnce(new Promise(resolve => { accept = resolve; }));
+
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.reorderNotes(next); });
+    expect(result.current.notes).toEqual(next);
+    expect(result.current.reordering).toBe(true);
+    expect(onReordered).not.toHaveBeenCalled();
+    expect(api.reorderAgendaNotes).toHaveBeenCalledWith(date, ['B', 'A']);
+
+    await act(async () => {
+      accept(true);
+      await pending;
+    });
+    expect(onReordered).toHaveBeenCalledWith(date, next);
+    expect(result.current.reordering).toBe(false);
+  });
+
+  it('restores the previous list and unlocks sorting on a conflict', async () => {
+    const { result, onReordered } = await renderDay();
+    vi.mocked(api.reorderAgendaNotes).mockRejectedValueOnce(new Error('Request failed: 409'));
+
+    await act(() => result.current.reorderNotes([notes[1], notes[0]]));
+
+    expect(result.current.notes).toEqual(notes);
+    expect(result.current.orderError).toBe(true);
+    expect(result.current.reordering).toBe(false);
+    expect(onReordered).not.toHaveBeenCalled();
+  });
+
+  it('ignores late details for a note the user already left', async () => {
+    const { result } = await renderDay();
+    let finishFirst!: (note: api.AgendaNoteDetails) => void;
+    vi.mocked(api.fetchNoteDetails)
+      .mockReturnValueOnce(new Promise(resolve => { finishFirst = resolve; }))
+      .mockResolvedValueOnce(details('B'));
+
+    const first = result.current.openNote(notes[0]);
+    await act(() => result.current.openNote(notes[1]));
+    await act(async () => {
+      finishFirst(details('A'));
+      await first;
+    });
+    expect(result.current.selectedNote).toEqual(details('B'));
+  });
+
+  it('creates a note on the selected date and reloads the list and month', async () => {
+    const { result, onRefresh } = await renderDay();
+    const draft = { title: 'C', content: 'Yeni', tagIds: ['t1'] };
+    vi.mocked(api.fetchNotesForDate).mockResolvedValueOnce([...notes, summary('C')]);
+    act(() => result.current.startCreate());
+
+    await act(() => result.current.saveNote(draft));
+
+    expect(api.createAgendaNote).toHaveBeenCalledWith({ ...draft, date });
+    expect(result.current.notes.map(n => n.id)).toEqual(['A', 'B', 'C']);
+    expect(result.current.composing).toBe(false);
+    expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the selection and sends no delete request when confirmation is cancelled', async () => {
+    const { result, onRefresh } = await renderDay();
+    vi.mocked(api.fetchNoteDetails).mockResolvedValueOnce(details('A'));
+    await act(() => result.current.openNote(notes[0]));
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await act(() => result.current.deleteNote());
+
+    expect(api.deleteAgendaNote).not.toHaveBeenCalled();
+    expect(result.current.selectedNote?.id).toBe('A');
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+});
