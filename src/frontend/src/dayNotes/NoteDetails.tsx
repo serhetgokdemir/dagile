@@ -8,10 +8,11 @@ type Props = {
   selectedNote: AgendaNoteDetails | null;
   busy: boolean;
   onEdit: () => void;
+  onRetry?: () => void;
   onDelete: () => void;
 };
 
-export function NoteDetails({ selectedNote, busy, onEdit, onDelete }: Props) {
+export function NoteDetails({ selectedNote, busy, onEdit, onRetry, onDelete }: Props) {
   return (
     <section className="note-detail-pane">
       <div className="note-pane-header note-detail-header">
@@ -42,6 +43,11 @@ export function NoteDetails({ selectedNote, busy, onEdit, onDelete }: Props) {
             </div>
           )}
         </article>
+      ) : onRetry ? (
+        <div role="alert" className="status-box error">
+          Notun tam metni yüklenemedi.{' '}
+          <button className="ghost-button" type="button" onClick={onRetry}>Tekrar dene</button>
+        </div>
       ) : (
         <div className="empty-state detail-empty">Bir not seçince tam içerik burada görünecek.</div>
       )}

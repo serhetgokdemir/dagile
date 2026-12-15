@@ -17,6 +17,24 @@ public static class AgendaEndpoints
             return Results.Ok(tags.Select(AgendaCalendarService.ToTagDto).ToList());
         });
 
+        group.MapPut("/tags", async (SaveAgendaTagsRequest request, IAgendaTagRepository repository, CancellationToken cancellationToken) =>
+        {
+            if (request.Original is null || request.Tags is null)
+            {
+                return Results.BadRequest();
+            }
+
+            try
+            {
+                var saved = await repository.ReplaceAsync(request, cancellationToken);
+                return saved ? Results.NoContent() : Results.Conflict();
+            }
+            catch (ArgumentException)
+            {
+                return Results.BadRequest();
+            }
+        });
+
         group.MapPost("/tags", async (CreateAgendaTagRequest request, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
         {
             try

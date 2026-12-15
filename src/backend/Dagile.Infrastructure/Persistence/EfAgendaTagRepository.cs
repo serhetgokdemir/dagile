@@ -1,4 +1,6 @@
 using Dagile.Application.Abstractions;
+using Dagile.Application.Models;
+using Dagile.Application.Services;
 using Dagile.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +36,22 @@ public sealed class EfAgendaTagRepository : IAgendaTagRepository
     {
         return await context.AgendaTags
             .FirstOrDefaultAsync(tag => tag.Id == id, cancellationToken);
+    }
+
+    public async Task<bool> ReplaceAsync(SaveAgendaTagsRequest request, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        // Serialize catalog writes, including simultaneous saves of an empty catalog.
+        await context.Database.ExecuteSqlRawAsync("LOCK TABLE agenda_tags IN SHARE ROW EXCLUSIVE MODE", cancellationToken);
+        var current = await context.AgendaTags.ToListAsync(cancellationToken);
+        var changes = AgendaTagChanges.Apply(current, request);
+        if (changes is null) return false;
+
+        context.AgendaTags.RemoveRange(changes.Removed);
+        context.AgendaTags.AddRange(changes.Added);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     public async Task<AgendaTag> AddAsync(AgendaTag tag, CancellationToken cancellationToken)

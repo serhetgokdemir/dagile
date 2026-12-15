@@ -1,19 +1,15 @@
 import { useRef, useState } from 'react';
-import { createAgendaTag, deleteAgendaTag, updateAgendaTag, type AgendaTag } from '../api';
+import { saveAgendaTags, type AgendaTag, type AgendaTagDraft } from '../api';
 
 export const tagColorPalette = ['#f7d7d9', '#d9ecff', '#dcf4da', '#fbe8c7', '#eadcff', '#d7f2f1', '#ffe0cc', '#e4e8ff'];
 
-type TagDraft = {
-  key: string;
-  id: string | null;
-  name: string;
-  color: string;
-};
+type TagDraft = AgendaTagDraft & { key: string };
 
 export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
+  const [original] = useState(tags);
   const nextKey = useRef(0);
   const [tagDrafts, setTagDrafts] = useState<TagDraft[]>(() =>
-    tags.map(tag => ({ ...tag, key: tag.id }))
+    original.map(tag => ({ ...tag, key: tag.id }))
   );
   const [tagManagerSaving, setTagManagerSaving] = useState(false);
   const [tagManagerError, setTagManagerError] = useState<string | null>(null);
@@ -32,8 +28,9 @@ export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
   }
 
   async function saveTagManager() {
+    if (tagManagerSaving) return;
     const normalizedDrafts = tagDrafts.map((draft) => ({
-      ...draft,
+      id: draft.id,
       name: draft.name.trim(),
       color: draft.color.trim()
     }));
@@ -59,23 +56,7 @@ export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
     setTagManagerError(null);
 
     try {
-      const draftsWithIds = normalizedDrafts.filter((draft): draft is TagDraft & { id: string } => draft.id !== null);
-      const draftsWithoutIds = normalizedDrafts.filter((draft) => draft.id === null);
-
-      for (const draft of draftsWithIds) {
-        await updateAgendaTag(draft.id, { name: draft.name, color: draft.color });
-      }
-
-      for (const draft of draftsWithoutIds) {
-        await createAgendaTag({ name: draft.name, color: draft.color });
-      }
-
-      const removedTags = tags.filter((tag) => !draftsWithIds.some((draft) => draft.id === tag.id));
-
-      for (const tag of removedTags) {
-        await deleteAgendaTag(tag.id);
-      }
-
+      await saveAgendaTags(original, normalizedDrafts);
       await onSaved();
     } catch (error) {
       setTagManagerError(error instanceof Error ? error.message : 'Etiketler kaydedilemedi.');

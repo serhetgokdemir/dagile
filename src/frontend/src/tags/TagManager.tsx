@@ -16,28 +16,35 @@ export function TagManager({ tags, onReload, onClose }: Props) {
     onClose();
   });
 
+  function dismiss() {
+    if (tagManagerSaving) return;
+    if (tagManagerError) void onReload();
+    onClose();
+  }
+
   return (
-    <div className="tag-manager-overlay" role="presentation" onClick={onClose}>
+    <div className="tag-manager-overlay" role="presentation" onClick={dismiss}>
       <aside className="tag-manager-modal" role="dialog" aria-modal="true" aria-label="Etiketleri düzenle" onClick={(event) => event.stopPropagation()}>
         <header className="month-picker-header">
           <div>
             <p className="modal-eyebrow">Etiket ayarları</p>
             <h3>Etiketleri Düzenle</h3>
           </div>
-          <button className="modal-close" type="button" onClick={onClose}>
+          <button className="modal-close" type="button" onClick={dismiss} disabled={tagManagerSaving}>
             ×
           </button>
         </header>
 
         {tagManagerError && <div className="status-box error">{tagManagerError}</div>}
 
-        <div className="tag-manager-body">
+        <div className="tag-manager-body" inert={tagManagerSaving}>
           <div className="tag-manager-list">
             {tagDrafts.map((draft) => (
               <div key={draft.key} className="tag-manager-row">
                 <input
                   className="tag-name-input"
                   type="text"
+                  maxLength={100}
                   value={draft.name}
                   onChange={(event) => updateTagDraft(draft.key, { name: event.target.value })}
                   placeholder="Etiket adı"
@@ -74,7 +81,7 @@ export function TagManager({ tags, onReload, onClose }: Props) {
         </div>
 
         <footer className="month-picker-footer">
-          <button className="ghost-button" type="button" onClick={onClose} disabled={tagManagerSaving}>
+          <button className="ghost-button" type="button" onClick={dismiss} disabled={tagManagerSaving}>
             Vazgeç
           </button>
           <button className="primary-button" type="button" onClick={() => void saveTagManager()} disabled={tagManagerSaving}>

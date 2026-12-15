@@ -1,4 +1,6 @@
 using Dagile.Application.Abstractions;
+using Dagile.Application.Models;
+using Dagile.Application.Services;
 using Dagile.Domain;
 
 namespace Dagile.Infrastructure.Persistence;
@@ -45,6 +47,17 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
         return Task.FromResult(tag);
     }
 
+    public Task<bool> ReplaceAsync(SaveAgendaTagsRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var changes = AgendaTagChanges.Apply(store.Tags.Values, request);
+        if (changes is null) return Task.FromResult(false);
+
+        foreach (var tag in changes.Removed) RemoveTag(tag.Id);
+        foreach (var tag in changes.Added) store.Tags.Add(tag.Id, tag);
+        return Task.FromResult(true);
+    }
+
     public Task<AgendaTag> AddAsync(AgendaTag tag, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -71,9 +84,14 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!store.Tags.TryGetValue(id, out var tag))
+        return Task.FromResult(RemoveTag(id));
+    }
+
+    private bool RemoveTag(Guid id)
+    {
+        if (!store.Tags.ContainsKey(id))
         {
-            return Task.FromResult(false);
+            return false;
         }
 
         foreach (var note in store.Notes.Values)
@@ -86,6 +104,6 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
             }
         }
 
-        return Task.FromResult(store.Tags.Remove(id));
+        return store.Tags.Remove(id);
     }
 }

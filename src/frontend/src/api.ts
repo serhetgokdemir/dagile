@@ -55,12 +55,8 @@ export type UpdateAgendaNoteRequest = {
   tagIds: string[];
 };
 
-export type CreateAgendaTagRequest = {
-  name: string;
-  color: string;
-};
-
-export type UpdateAgendaTagRequest = {
+export type AgendaTagDraft = {
+  id: string | null;
   name: string;
   color: string;
 };
@@ -121,29 +117,21 @@ export function deleteAgendaNote(id: string) {
   });
 }
 
-export function createAgendaTag(payload: CreateAgendaTagRequest) {
-  return request<AgendaTag>(`/api/tags`, {
-    method: 'POST',
-    body: JSON.stringify(payload)
-  });
-}
-
-export function updateAgendaTag(id: string, payload: UpdateAgendaTagRequest) {
-  return request<AgendaTag>(`/api/tags/${id}`, {
+export async function saveAgendaTags(original: AgendaTag[], tags: AgendaTagDraft[]) {
+  const response = await fetch('/api/tags', {
     method: 'PUT',
-    body: JSON.stringify(payload)
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ original, tags })
   });
+
+  if (response.status === 409) {
+    throw new Error('Etiket listesi değişmiş. Güncel liste için pencereyi kapatıp yeniden aç.');
+  }
+  if (!response.ok) {
+    throw new Error('Etiketler kaydedilemedi. Adları ve renkleri kontrol et.');
+  }
 }
 
-export function deleteAgendaTag(id: string) {
-  return fetch(`/api/tags/${id}`, {
-    method: 'DELETE'
-  }).then((response) => {
-    if (!response.ok) {
-      throw new Error(`Request failed: ${response.status}`);
-    }
-  });
-}
 export function reorderAgendaNotes(date: string, ids: string[]) {
   return request<boolean>(`/api/dates/${date}/notes/order`, {
     method: 'PUT',

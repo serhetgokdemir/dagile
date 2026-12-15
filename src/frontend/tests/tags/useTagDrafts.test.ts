@@ -26,9 +26,7 @@ describe('useTagDrafts', () => {
     await act(() => result.current.saveTagManager());
 
     expect(result.current.tagManagerError).toBe(error);
-    expect(api.updateAgendaTag).not.toHaveBeenCalled();
-    expect(api.createAgendaTag).not.toHaveBeenCalled();
-    expect(api.deleteAgendaTag).not.toHaveBeenCalled();
+    expect(api.saveAgendaTags).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
@@ -45,9 +43,11 @@ describe('useTagDrafts', () => {
 
     await act(() => result.current.saveTagManager());
 
-    expect(api.updateAgendaTag).toHaveBeenCalledWith('Plan', { name: 'Sprint', color: '#d9ecff' });
-    expect(api.deleteAgendaTag).toHaveBeenCalledWith('Ev');
-    expect(api.createAgendaTag).toHaveBeenCalledWith({ name: 'Yeni', color: added.color });
+    expect(api.saveAgendaTags).toHaveBeenCalledOnce();
+    expect(api.saveAgendaTags).toHaveBeenCalledWith([tag('Plan'), tag('Ev')], [
+      { id: 'Plan', name: 'Sprint', color: '#d9ecff' },
+      { id: null, name: 'Yeni', color: added.color }
+    ]);
     expect(onSaved).toHaveBeenCalledOnce();
   });
 
@@ -55,7 +55,7 @@ describe('useTagDrafts', () => {
     const { result, onSaved } = renderDrafts();
     const key = result.current.tagDrafts[0].key;
     act(() => result.current.updateTagDraft(key, { name: 'Yeni isim' }));
-    vi.mocked(api.updateAgendaTag).mockRejectedValueOnce(new Error('Offline'));
+    vi.mocked(api.saveAgendaTags).mockRejectedValueOnce(new Error('Offline'));
 
     await act(() => result.current.saveTagManager());
 

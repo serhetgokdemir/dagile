@@ -13,11 +13,12 @@ type Props = DayNotesOptions & {
 export function DayDialog({ catalog, onClose, ...options }: Props) {
   const {
     notes, selectedNote, composing, saving, reordering, orderError, feedback,
+    failedDetail, refreshFailed, retryRefresh,
     openNote, reorderNotes, saveNote, deleteNote, startCreate, startEdit, closeComposer
   } = useDayNotes(options);
 
   function closeDialog() {
-    if (!reordering) onClose();
+    if (!saving && !reordering) onClose();
   }
 
   return (
@@ -28,7 +29,7 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
             <p className="modal-eyebrow">Gün</p>
             <h3>{formatDateLabel(options.day.date)}</h3>
           </div>
-          <button className="modal-close" type="button" onClick={closeDialog}>
+          <button className="modal-close" type="button" onClick={closeDialog} disabled={saving || reordering}>
             ×
           </button>
         </header>
@@ -38,6 +39,15 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
             <span>{feedback.message}</span>
             <button className="feedback-dismiss" type="button" onClick={feedback.dismiss} aria-label="Uyarıyı kapat">
               ×
+            </button>
+          </div>
+        )}
+
+        {refreshFailed && (
+          <div role="alert" className="status-box error">
+            Değişiklik kaydedildi ancak liste veya takvim yenilenemedi.{' '}
+            <button type="button" className="ghost-button" onClick={retryRefresh} disabled={saving || reordering}>
+              Yeniden yükle
             </button>
           </div>
         )}
@@ -56,7 +66,7 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
             <section className="note-list-pane">
               <div className="note-pane-header">
                 <h4>Notlar</h4>
-                <button className="floating-add" type="button" onClick={startCreate} disabled={reordering} aria-label="Yeni not ekle">
+                <button className="floating-add" type="button" onClick={startCreate} disabled={saving || reordering} aria-label="Yeni not ekle">
                   +
                 </button>
               </div>
@@ -73,6 +83,7 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
 
             <NoteDetails
               selectedNote={selectedNote}
+              onRetry={failedDetail ? () => openNote(failedDetail) : undefined}
               busy={saving || reordering}
               onEdit={startEdit}
               onDelete={deleteNote}

@@ -38,7 +38,7 @@ export function NoteEditor({ note, catalog, saving, onBack, onDelete, onSave }: 
       <div className="note-pane-header">
         <h4>{isEditing ? 'Notu düzenle' : 'Yeni not'}</h4>
         <div className="note-editor-actions">
-          <button className="ghost-button" type="button" onClick={onBack}>
+          <button className="ghost-button" type="button" onClick={onBack} disabled={saving}>
             Geri
           </button>
           {isEditing && <DeleteNoteButton onDelete={onDelete} disabled={saving} />}
