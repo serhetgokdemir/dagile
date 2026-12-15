@@ -1,0 +1,67 @@
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  padding: clamp(10px, 2vh, 1.5rem) 3vw;
+}
+
+.hero {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 1rem;
+}
+
+.hero-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hero-copy-block {
+  display: grid;
+  gap: 14px;
+}
+
+.hero-action-button {
+  white-space: nowrap;
+  align-self: start;
+}
+
+.hero h1 {
+  margin: 0;
+  max-width: 12ch;
+  font-size: clamp(2.5rem, min(5vw, 7vh), 4.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.hero-copy {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--gray);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+@media (max-height: 850px) {
+  .hero-copy {
+    display: none;
+  }
+
+  .hero {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 10px;
+  }
+
+  .hero-copy {
+    display: none;
+  }
+}

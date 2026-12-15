@@ -1,0 +1,16 @@
+:root {
+  color-scheme: light;
+  font-size: clamp(1rem, 0.55rem + min(0.55vw, 1vh), 2.25rem);
+  font-family: 'Inter', sans-serif;
+  background: white;
+  color: #111111;
+  --accent: #145c29;
+  --accent-strong: #16682f;
+  --accent-soft: #e6f7ea;
+  --black: #111111;
+  --gray: #6e6e6e;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-strong: rgba(255, 255, 255, 0.95);
+  --border: rgba(17, 17, 17, 0.12);
+  --shadow: 0 18px 60px rgba(17, 17, 17, 0.12);
+}

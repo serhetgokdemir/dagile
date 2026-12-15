@@ -1,0 +1,198 @@
+.tag-picker-overlay,
+.tag-manager-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.42);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.tag-picker-modal,
+.tag-manager-modal {
+  width: min(47.5rem, 100%);
+  background: var(--surface-strong);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: min(82dvh, 47.5rem);
+}
+
+.tag-picker-body,
+.tag-manager-body {
+  min-height: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.tag-picker-list,
+.tag-manager-list {
+  min-height: 0;
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.tag-picker-option {
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-radius: 18px;
+  padding: 14px 16px;
+  text-align: left;
+  font-weight: 700;
+  color: var(--black);
+  background: white;
+  min-height: 56px;
+}
+
+.tag-picker-option.active {
+  border-color: rgba(20, 120, 50, 0.28);
+  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
+}
+
+.tag-manager-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.tag-name-input {
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  border-radius: 14px;
+  background: white;
+  padding: 12px 14px;
+}
+
+.tag-color-picker {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  padding: 3px;
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  border-radius: 14px;
+  background: white;
+  overflow: hidden;
+}
+
+.tag-color-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.08);
+}
+
+.tag-color-swatch.selected {
+  border-color: rgba(17, 17, 17, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.tag-manager-add {
+  justify-self: start;
+}
+
+.tag-section {
+  display: grid;
+  gap: 10px;
+}
+
+.tag-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tag-section-header h5,
+.detail-tag-section h5 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.tag-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-radius: 999px;
+  padding: 8px 10px 8px 12px;
+  color: var(--black);
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(17, 17, 17, 0.06);
+}
+
+.tag-chip span {
+  line-height: 1;
+}
+
+.tag-chip-remove {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--black);
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.tag-chip:hover .tag-chip-remove,
+.tag-chip:focus-within .tag-chip-remove {
+  opacity: 1;
+}
+
+.tag-chip-remove:hover {
+  transform: scale(1.05);
+}
+
+.tag-empty {
+  margin: 0;
+}
+
+.detail-tag-section {
+  margin-top: 6px;
+}
+
+.detail-tag-section .tag-chip {
+  box-shadow: none;
+}
+
+@media (max-width: 1100px) {
+  .tag-manager-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .tag-picker-modal,
+  .tag-manager-modal {
+    padding: 16px;
+    max-height: 82vh;
+  }
+
+  .tag-manager-row {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .tag-color-picker {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}

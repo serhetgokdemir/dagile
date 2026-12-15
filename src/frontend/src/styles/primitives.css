@@ -1,0 +1,150 @@
+.eyebrow,
+.modal-eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+
+.ghost-button,
+.modal-close {
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--black);
+  border-radius: 999px;
+  padding: 0.65rem 0.9rem;
+  font-weight: 700;
+}
+
+.modal-close {
+  width: 2.625rem;
+  height: 2.625rem;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--black);
+  color: white;
+  padding: 14px 18px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.2);
+}
+
+.primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.button-icon,
+.floating-add {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: white;
+  color: var(--black);
+  font-size: 1.1rem;
+  border: 0;
+}
+
+.floating-add {
+  width: 2.125rem;
+  height: 2.125rem;
+  background: var(--black);
+  color: white;
+  font-size: 1.25rem;
+}
+
+.icon-button {
+  width: 2.375rem;
+  height: 2.375rem;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--black);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.icon-button img {
+  width: 1rem;
+  height: 1rem;
+  display: block;
+}
+
+.icon-button.danger {
+  border-color: rgba(22, 100, 40, 0.18);
+  background: rgba(230, 245, 234, 0.9);
+}
+
+.icon-button.danger:hover {
+  border-color: rgba(22, 100, 40, 0.28);
+  background: rgba(230, 245, 234, 1);
+}
+
+.icon-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.status-box {
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--gray);
+  margin-bottom: 16px;
+}
+
+.status-box.error {
+  color: #7d1d1d;
+  border-color: rgba(125, 29, 29, 0.2);
+}
+
+.empty-state {
+  border: 1px dashed rgba(17, 17, 17, 0.16);
+  border-radius: 8px;
+  padding: 0.45rem;
+  color: var(--gray);
+  background: rgba(255, 255, 255, 0.56);
+  font-size: 0.88rem;
+}
+
+/* Shared modal header and footer classes used by MonthPicker, TagPicker, and TagManager. */
+.month-picker-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.month-picker-header h3 {
+  margin: 6px 0 0;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+}
+
+.month-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .ghost-button {
+    padding: 0.55rem 0.65rem;
+    font-size: 0.875rem;
+  }
+}
