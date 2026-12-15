@@ -2,7 +2,9 @@
 
 Kurumsal ekipler için agile ajandası uygulaması.
 
-![Uygulama içi görünüm](./repo-assets/mainmenu.png)
+<img src="./repo-assets/mainmenu.png" alt="Uygulama içi görünüm" width="%">
+<img src="./repo-assets/notemenu.png" alt="Uygulama içi görünüm" width="49.5%"> <img src="./repo-assets/tagsmenu.png" alt="Uygulama içi görünüm" width="49.5%">
+
 
 ## Yapı
 
@@ -34,6 +36,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - .NET SDK 10
 - Node.js 20+
 - PostgreSQL 18.x (veya uyumlu bir sürüm)
+
 
 ## Docker ile Çalıştırma
 
