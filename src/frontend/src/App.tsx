@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { DayNotePreviews } from './DayNotePreviews';
 import { NoteList } from './NoteList';
 import ReactMarkdown from 'react-markdown';
 import {
@@ -833,8 +834,11 @@ export default function App() {
         {!loadingCalendar && !calendarError && calendar && (
           <>
             <div className="weekday-row" aria-hidden="true">
-              {dayColumns.map((weekday) => (
-                <div key={weekday}>{weekday}</div>
+              {dayColumns.map((weekday, index) => (
+                <div key={weekday}>
+                  <span className="weekday-full">{weekday}</span>
+                  <span className="weekday-short">{['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][index]}</span>
+                </div>
               ))}
             </div>
 
@@ -844,6 +848,7 @@ export default function App() {
                   <article
                     className={`day-card ${day.isCurrentMonth ? 'current' : 'muted'} ${selectedDay?.date === day.date ? 'selected' : ''}`}
                     key={`${weekIndex}-${day.date}`}
+                    aria-label={`${day.date} ${day.dayName}, ${day.notes.length} not`}
                     onClick={() => openDay(day)}
                     role="button"
                     tabIndex={0}
@@ -859,22 +864,7 @@ export default function App() {
                       <span className="day-number">{day.dayNumber}</span>
                     </header>
 
-                    <div className="note-stack">
-                      {day.notes.length > 0 ? (
-                        <>
-                          <button
-                            className="note-chip"
-                            type="button"
-                            onClick={() => openDay(day)}
-                          >
-                            <span>{day.notes[0].title}</span>
-                          </button>
-                          {day.notes.length > 1 && <div className="note-more">+{day.notes.length - 1} not</div>}
-                        </>
-                      ) : (
-                        <div className="empty-state">Not yok</div>
-                      )}
-                    </div>
+                    <DayNotePreviews notes={day.notes} />
                   </article>
                 ))
               )}
