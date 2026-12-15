@@ -23,11 +23,16 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
 	var dbContext = scope.ServiceProvider.GetRequiredService<DagileDbContext>();
-	await dbContext.Database.EnsureCreatedAsync();
-	// EnsureCreated does not update existing databases.
-	await dbContext.Database.ExecuteSqlRawAsync(
-		"""ALTER TABLE agenda_notes ADD COLUMN IF NOT EXISTS "SortOrder" integer NOT NULL DEFAULT 0""");
-	await DagileDatabaseSeeder.SeedAsync(dbContext, CancellationToken.None);
+	if (await dbContext.Database.EnsureCreatedAsync())
+	{
+		await DagileDatabaseSeeder.SeedDefaultTagsAsync(dbContext, CancellationToken.None);
+	}
+	else
+	{
+		// EnsureCreated does not update existing databases.
+		await dbContext.Database.ExecuteSqlRawAsync(
+			"""ALTER TABLE agenda_notes ADD COLUMN IF NOT EXISTS "SortOrder" integer NOT NULL DEFAULT 0""");
+	}
 }
 
 app.UseCors("frontend");

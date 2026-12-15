@@ -52,7 +52,7 @@ Uygulamayı kapatma:
 ```
 
 `make setup` bağımlılıkları hazırlar ve yerel PostgreSQL üzerinde `dagile` rolü ile veritabanını oluşturur. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` backend ve frontend'i başlatır; PostgreSQL sunucusunun yerel makinede çalışıyor olması gerekir. `./scripts/stop.sh` çalışan süreçleri kapatır. Scriptler, uygulamaya ayrılmış 5093 ve 5173 portlarındaki eski dinleyen süreçleri temizler.
-İlk açılışta eski demo notları otomatik olarak temizlenir; yalnızca boş çalışma alanı ve varsayılan etiketler bırakılır.
+API açılırken mevcut notlar korunur. Varsayılan etiketler yalnızca veritabanı tabloları ilk kez oluşturulurken eklenir. Sonraki açılışlarda etiketler son haliyle korunur. Tüm etiketleri silersen liste boş kalır.
 
 Backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
 
