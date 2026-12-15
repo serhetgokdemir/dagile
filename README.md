@@ -6,29 +6,56 @@ Kurumsal ekipler için agile ajandası uygulaması.
 
 ## Yapı
 
-- `src/backend/Dagile.Api`: ASP.NET Core API
+- `src/backend/Dagile.Api`: ASP.NET Core Minimal API
 - `src/backend/Dagile.Application`: use-case ve DTO katmanı
 - `src/backend/Dagile.Domain`: domain modeli
-- `src/backend/Dagile.Infrastructure`: PostgreSQL/EF Core persistence
-- `src/frontend`: React + TypeScript istemcisi
-- `scripts/bootstrap-postgres.sh`: yerel PostgreSQL hazırlığı
-- `scripts/start.sh`: başlatma scripti
-- `scripts/stop.sh`: kapatma scripti
-- `Makefile`: kurulum ve build komutları
+- `src/backend/Dagile.Infrastructure`: PostgreSQL / EF Core persistence ve migration'lar
+- `src/backend/Dockerfile`: .NET 10 Alpine multi-stage API imajı
+- `src/frontend`: React 19 + TypeScript + Vite istemcisi (modüler CSS yapısı)
+- `src/frontend/Dockerfile` ve `src/frontend/nginx.conf`: Nginx tabanlı üretim sunumu ve `/api` reverse proxy
+- `compose.yaml`: `db`, `api` ve `web` servisleri için kaynak sınırlı Docker Compose tanımı
+- `scripts/bootstrap-postgres.sh`, `scripts/start.sh`, `scripts/stop.sh`: yerel geliştirme scriptleri
+- `Makefile`: kurulum, build, test ve Docker komutları
 
 ## Özellikler
 
-- Aylık takvim görünümü (Pazartesi başlangıçlı)
-- Gün kartları ve gün içi not listesi
-- Not detay modalı
-- Gün bazında `+` ile not ekleme
-- API üzerinden not okuma/yazma
+- Pazartesi başlangıçlı aylık takvim görünümü ve ay/yıl seçici modalı
+- Gün kartları, sığma ölçümü, gün içi not listesi ve sürükle-bırak / `Alt + ↑ / ↓` sıralama
+- Markdown tabanlı not oluşturma, düzenleme, canlı önizleme, detay modalı ve silme
+- Etiket yönetimi (8 renk paleti, toplu kaydetme) ve notlara çoklu etiket bağlama
+- EF Core Migrations ile otomatik şema yönetimi ve ilk kurulumda tek seferlik varsayılan etiket seed'i
 
 ## Gereksinimler
 
+**Docker ile çalıştırma için:**
+- Docker Engine ve Docker Compose v2
+
+**Yerel geliştirme için:**
 - .NET SDK 10
 - Node.js 20+
 - PostgreSQL 18.x (veya uyumlu bir sürüm)
+
+## Docker ile Çalıştırma
+
+Tüm yığını (`db`, `api`, `web`) kaynak sınırlarıyla derleyip başlatmak için:
+
+```bash
+make docker-up
+# veya: docker compose up -d --build
+```
+
+Uygulama varsayılan olarak `http://localhost:8080` üzerinden açılır (değiştirmek için `DAGILE_PORT=5173 docker compose up -d`).
+
+- `db`: `postgres:18-alpine`, düşük bellek profili (`shared_buffers=32MB`, `max_connections=25`, `192m` limit), kalıcı `dagile_pgdata` volume'u. Yalnızca Docker iç ağında dinler; yerel 5432 portuyla çakışmaz.
+- `api`: `mcr.microsoft.com/dotnet/aspnet:10.0-alpine` (non-root, `icu-libs` ile `tr-TR` kültür desteği, `DOTNET_GCHeapHardLimit=0x8000000`, `256m` limit). Açılışta `MigrateAsync()` ile veritabanını otomatik hazırlar.
+- `web`: `nginx:1.27-alpine` (`worker_processes 1`, gzip, `48m` limit), statik ön yüzü sunar ve `/api/` ile `/health` isteklerini `api:8080` adresine yönlendirir.
+
+Durdurmak için:
+
+```bash
+make docker-down
+# veritabanı volume'unu da silmek için: docker compose down -v
+```
 
 ## Kurulum ve Çalıştırma
 
@@ -52,17 +79,25 @@ Uygulamayı kapatma:
 ```
 
 `make setup` bağımlılıkları hazırlar ve yerel PostgreSQL üzerinde `dagile` rolü ile veritabanını oluşturur. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` backend ve frontend'i başlatır; PostgreSQL sunucusunun yerel makinede çalışıyor olması gerekir. `./scripts/stop.sh` çalışan süreçleri kapatır. Scriptler, uygulamaya ayrılmış 5093 ve 5173 portlarındaki eski dinleyen süreçleri temizler.
-API açılırken mevcut notlar korunur. Varsayılan etiketler yalnızca veritabanı tabloları ilk kez oluşturulurken eklenir. Sonraki açılışlarda etiketler son haliyle korunur. Tüm etiketleri silersen liste boş kalır.
+API açılırken EF Core `MigrateAsync()` çalışır ve mevcut notlar korunur. Varsayılan etiketler yalnızca ilk migration (`InitialCreate`) uygulanırken bir kez eklenir. Sonraki açılışlarda etiketler son haliyle korunur. Tüm etiketleri silersen liste boş kalır.
 
-Backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
+Yerel geliştirmede backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
 
 API adresleri:
 
 - `GET /health`
 - `GET /api/calendar/month?year=2026&month=7`
 - `GET /api/dates/2026-07-18/notes`
+- `PUT /api/dates/2026-07-18/notes/order`
 - `GET /api/notes/{id}`
 - `POST /api/notes`
+- `PUT /api/notes/{id}`
+- `DELETE /api/notes/{id}`
+- `GET /api/tags`
+- `PUT /api/tags`
+- `POST /api/tags`
+- `PUT /api/tags/{id}`
+- `DELETE /api/tags/{id}`
 
 ## Testler
 
@@ -78,14 +113,14 @@ Proje kökünde `make test` ile backend ve ön yüz testlerini birlikte çalış
 
 Backend testleri domain kurallarını, takvim servisini ve bellek içi repository’yi sınar. Ön yüz testleri jsdom ile bileşenleri ve hook’ları çalıştırır. Tarayıcı yerleşimi ayrıca kontrol edilir.
 
-`make integration-test` için Unix soketleri, `initdb` ve `pg_ctl` gerekir. Komutu normal kullanıcıyla çalıştır. Testler geçici bir PostgreSQL örneği ve yerel API süreçleri başlatır. Uygulamanın mevcut veritabanına bağlanmaz. Testler bitince geçici örnek kapatılır ve test dizini temizlenir. Çözüm düzeyinde `dotnet test Dagile.slnx` komutu da entegrasyon testlerini çalıştırır.
+`make integration-test` için Unix soketleri, `initdb` ve `pg_ctl` gerekir. Komutu normal kullanıcıyla çalıştır. macOS Homebrew PostgreSQL ortamında `postmaster` başlangıç hatası alınırsa `LC_ALL=C make integration-test` ile çalıştır. Testler geçici bir PostgreSQL örneği ve yerel API süreçleri başlatır. Uygulamanın mevcut veritabanına bağlanmaz. Testler bitince geçici örnek kapatılır ve test dizini temizlenir. Çözüm düzeyinde `dotnet test Dagile.slnx` komutu da entegrasyon testlerini çalıştırır.
 
 ## PostgreSQL Kurulumu
 
 Uygulama PostgreSQL kullanır. `make setup` ve `./scripts/start.sh`, yerel PostgreSQL sunucusunda `dagile` rolü ve veritabanını hazırlar. Gerekirse `src/backend/Dagile.Api/appsettings.json` içindeki bağlantı bilgisini veya `ConnectionStrings__Postgres` ortam değişkenini güncelle.
 
 ## Eklemeyi Düşündüklerim
-1. Not ekleme ve düzenleme kısmında markdown tabanlı bir not tutma sistemi
+1. ~~Not ekleme ve düzenleme kısmında markdown tabanlı bir not tutma sistemi~~ (Tamamlandı)
 2. Import ve Export seçenekleriyle notların aktarılması
 3. "Etiketleri Düzenle" butonunun yanında bulunacak bir "Kaydet ve Çık" butonu ile stop.sh'ı çalıştırmak
 4. Etiket tabanlı filtreleme
