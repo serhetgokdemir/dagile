@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { readError } from '../http';
 import { fetchCalendarMonth } from '../api';
 import type { AgendaNoteSummary, CalendarDay, CalendarMonth } from '../api';
 
@@ -12,14 +13,17 @@ function initialMonthState() {
 
 export function useCalendar() {
   const [{ year, month }, setMonthCursor] = useState(initialMonthState);
+  const [retry, setRetry] = useState(0);
   const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
   const [loadingCalendar, setLoadingCalendar] = useState(true);
   const [calendarError, setCalendarError] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<CalendarDay | null>(null);
 
+  const monthRequest = useRef(0);
+
   useEffect(() => {
     setSelectedDay(null);
-    let active = true;
+    const request = ++monthRequest.current;
 
     async function loadCalendar() {
       setLoadingCalendar(true);
@@ -27,15 +31,16 @@ export function useCalendar() {
 
       try {
         const data = await fetchCalendarMonth(year, month);
-        if (active) {
+        if (request === monthRequest.current) {
           setCalendar(data);
         }
       } catch (error) {
-        if (active) {
-          setCalendarError(error instanceof Error ? error.message : 'Takvim yüklenemedi.');
+        if (request === monthRequest.current) {
+          setCalendar(null);
+          setCalendarError(readError(error, 'Takvim yüklenemedi.'));
         }
       } finally {
-        if (active) {
+        if (request === monthRequest.current) {
           setLoadingCalendar(false);
         }
       }
@@ -44,9 +49,9 @@ export function useCalendar() {
     void loadCalendar();
 
     return () => {
-      active = false;
+      monthRequest.current++;
     };
-  }, [year, month]);
+  }, [year, month, retry]);
 
   function goToPreviousMonth() {
     setMonthCursor(({ year, month }) => (month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 }));
@@ -71,13 +76,22 @@ export function useCalendar() {
   }
 
   async function refreshCalendar() {
-    const refreshed = await fetchCalendarMonth(year, month);
-    setCalendar(current => current?.year === year && current.month === month ? refreshed : current);
+    const request = monthRequest.current;
+    try {
+      const refreshed = await fetchCalendarMonth(year, month);
+      if (request !== monthRequest.current) return;
+      setCalendar(refreshed);
+      setCalendarError(null);
+    } catch (error) {
+      if (request === monthRequest.current) setCalendarError(readError(error, 'Takvim yenilenemedi.'));
+      throw error;
+    }
   }
 
   return {
     panel: {
-      year, month, calendar, loadingCalendar, calendarError,
+      year, month, calendar, loadingCalendar, calendarError: selectedDay ? null : calendarError,
+      retryCalendar: () => setRetry(value => value + 1),
       goToPreviousMonth, goToToday, goToNextMonth, selectMonth: setMonthCursor,
       selectedDay, openDay: setSelectedDay
     },

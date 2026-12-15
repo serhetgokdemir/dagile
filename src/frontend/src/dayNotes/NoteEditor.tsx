@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AgendaNoteDetails, AgendaTag, UpdateAgendaNoteRequest } from '../api';
+import { ErrorNotice } from '../ErrorNotice';
 import { TagChips } from '../tags/TagChips';
 import { TagPicker } from '../tags/TagPicker';
 import type { TagCatalog } from '../tags/useTags';
@@ -24,7 +25,7 @@ export function NoteEditor({ note, catalog, saving, onBack, onDelete, onSave }: 
   const isEditing = note !== null;
   const unchanged = note && title === note.title && content === note.content &&
     selectedTagIds.length === note.tags.length && note.tags.every(tag => selectedTagIds.includes(tag.id));
-  const availableTags = tags.length ? tags : note?.tags ?? [];
+  const availableTags = [...tags, ...(note?.tags ?? [])];
   const composerVisibleTags = selectedTagIds
     .map(id => availableTags.find(tag => tag.id === id))
     .filter((tag): tag is AgendaTag => tag !== undefined);
@@ -83,12 +84,12 @@ export function NoteEditor({ note, catalog, saving, onBack, onDelete, onSave }: 
         <div className="tag-section">
           <div className="tag-section-header">
             <h5>Etiketler</h5>
-            <button className="ghost-button tag-add-button" type="button" onClick={() => setIsTagPickerOpen(true)} disabled={tagsLoading || tags.length === 0}>
+            <button className="ghost-button tag-add-button" type="button" onClick={() => setIsTagPickerOpen(true)} disabled={tagsLoading || Boolean(tagsError) || tags.length === 0}>
               Ekle
             </button>
           </div>
 
-          {tagsError && <p className="tag-section-error">{tagsError}</p>}
+          {tagsError && <ErrorNotice message={tagsError} onRetry={() => catalog.reloadTags()} retryLabel="Etiketleri yeniden yükle" />}
 
           {composerVisibleTags.length === 0 ? (
             <div className="empty-state tag-empty">Henüz etiket eklenmedi.</div>

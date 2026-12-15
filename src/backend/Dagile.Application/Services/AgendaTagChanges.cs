@@ -23,7 +23,7 @@ public sealed record AgendaTagChanges(IReadOnlyList<AgendaTag> Added, IReadOnlyL
         {
             ArgumentNullException.ThrowIfNull(draft);
             var tag = AgendaTag.Create(draft.Name, draft.Color);
-            if (tag.Name.Length > 100 || tag.Color.Length > 32 || !names.Add(tag.Name))
+            if (!names.Add(tag.Name))
             {
                 throw new ArgumentException("Invalid or duplicate tag.");
             }

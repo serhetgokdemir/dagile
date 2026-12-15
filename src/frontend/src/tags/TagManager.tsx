@@ -1,9 +1,10 @@
 import type { AgendaTag } from '../api';
+import { ErrorNotice } from '../ErrorNotice';
 import { tagColorPalette, useTagDrafts } from './useTagDrafts';
 
 type Props = {
   tags: AgendaTag[];
-  onReload: () => Promise<void>;
+  onReload: (afterSave?: boolean) => Promise<void>;
   onClose: () => void;
 };
 
@@ -12,7 +13,7 @@ export function TagManager({ tags, onReload, onClose }: Props) {
     tagDrafts, tagManagerSaving, tagManagerError,
     addTagDraft, updateTagDraft, removeTagDraft, saveTagManager
   } = useTagDrafts(tags, async () => {
-    await onReload();
+    await onReload(true);
     onClose();
   });
 
@@ -35,7 +36,7 @@ export function TagManager({ tags, onReload, onClose }: Props) {
           </button>
         </header>
 
-        {tagManagerError && <div className="status-box error">{tagManagerError}</div>}
+        {tagManagerError && <ErrorNotice message={tagManagerError} />}
 
         <div className="tag-manager-body" inert={tagManagerSaving}>
           <div className="tag-manager-list">

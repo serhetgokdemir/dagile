@@ -44,9 +44,19 @@ public sealed class AgendaTag
             throw new ArgumentException("Tag name is required.", nameof(name));
         }
 
+        if (name.Trim().Length > 100)
+        {
+            throw new ArgumentException("Tag name is too long.", nameof(name));
+        }
+
         if (string.IsNullOrWhiteSpace(color))
         {
             throw new ArgumentException("Tag color is required.", nameof(color));
+        }
+
+        if (NormalizeColor(color).Length > 32)
+        {
+            throw new ArgumentException("Tag color is too long.", nameof(color));
         }
     }
 

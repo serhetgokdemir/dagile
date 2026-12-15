@@ -1,3 +1,5 @@
+import { request } from './http';
+
 export type AgendaTag = {
   id: string;
   name: string;
@@ -61,22 +63,6 @@ export type AgendaTagDraft = {
   color: string;
 };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {})
-    },
-    ...init
-  });
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  return (await response.json()) as T;
-}
-
 export function fetchCalendarMonth(year: number, month: number) {
   return request<CalendarMonth>(`/api/calendar/month?year=${year}&month=${month}`);
 }
@@ -108,28 +94,15 @@ export function updateAgendaNote(id: string, payload: UpdateAgendaNoteRequest) {
 }
 
 export function deleteAgendaNote(id: string) {
-  return fetch(`/api/notes/${id}`, {
-    method: 'DELETE'
-  }).then((response) => {
-    if (!response.ok) {
-      throw new Error(`Request failed: ${response.status}`);
-    }
-  });
+  return request<void>(`/api/notes/${id}`, { method: 'DELETE', noContent: true });
 }
 
-export async function saveAgendaTags(original: AgendaTag[], tags: AgendaTagDraft[]) {
-  const response = await fetch('/api/tags', {
+export function saveAgendaTags(original: AgendaTag[], tags: AgendaTagDraft[]) {
+  return request<void>('/api/tags', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    noContent: true,
     body: JSON.stringify({ original, tags })
   });
-
-  if (response.status === 409) {
-    throw new Error('Etiket listesi değişmiş. Güncel liste için pencereyi kapatıp yeniden aç.');
-  }
-  if (!response.ok) {
-    throw new Error('Etiketler kaydedilemedi. Adları ve renkleri kontrol et.');
-  }
 }
 
 export function reorderAgendaNotes(date: string, ids: string[]) {

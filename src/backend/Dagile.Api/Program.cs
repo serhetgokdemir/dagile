@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ApiErrors.Customize);
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+
 builder.Services.AddCors(options =>
 {
 	options.AddPolicy("frontend", policy =>
@@ -36,6 +39,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors("frontend");
+app.UseExceptionHandler(new ExceptionHandlerOptions { StatusCodeSelector = ApiErrors.StatusCode });
+app.UseStatusCodePages();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapAgendaEndpoints();

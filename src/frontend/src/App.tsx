@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { CalendarPanel } from './calendar/CalendarPanel';
 import { useCalendar } from './calendar/useCalendar';
+import { ErrorNotice } from './ErrorNotice';
 import { DayDialog } from './dayNotes/DayDialog';
 import { TagManager } from './tags/TagManager';
 import { useTags } from './tags/useTags';
 
 export default function App() {
-  const { catalog, loadTags } = useTags();
+  const catalog = useTags();
   const calendar = useCalendar();
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
 
@@ -21,10 +22,13 @@ export default function App() {
             </p>
           </div>
 
-          <button className="ghost-button hero-action-button" type="button" onClick={() => setIsTagManagerOpen(true)} disabled={catalog.tagsLoading}>
+          <button className="ghost-button hero-action-button" type="button" onClick={() => setIsTagManagerOpen(true)} disabled={catalog.tagsLoading || Boolean(catalog.tagsError)}>
             Etiketleri Düzenle
           </button>
         </div>
+        {catalog.tagsError && (
+          <ErrorNotice message={catalog.tagsError} onRetry={() => catalog.reloadTags()} retryLabel="Etiketleri yeniden yükle" />
+        )}
       </section>
 
       <CalendarPanel {...calendar.panel} />
@@ -43,7 +47,7 @@ export default function App() {
       {isTagManagerOpen && (
         <TagManager
           tags={catalog.tags}
-          onReload={loadTags}
+          onReload={catalog.reloadTags}
           onClose={() => setIsTagManagerOpen(false)}
         />
       )}

@@ -1,3 +1,4 @@
+import { ErrorNotice } from '../ErrorNotice';
 import type { TagCatalog } from '../tags/useTags';
 import { formatDateLabel } from './formatDateLabel';
 import { NoteDetails } from './NoteDetails';
@@ -12,8 +13,8 @@ type Props = DayNotesOptions & {
 
 export function DayDialog({ catalog, onClose, ...options }: Props) {
   const {
-    notes, selectedNote, composing, saving, reordering, orderError, feedback,
-    failedDetail, refreshFailed, retryRefresh,
+    notes, selectedNote, composing, saving, reordering, feedback,
+    failedDetail, listError, actionError, retryRefresh,
     openNote, reorderNotes, saveNote, deleteNote, startCreate, startEdit, closeComposer
   } = useDayNotes(options);
 
@@ -43,13 +44,9 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
           </div>
         )}
 
-        {refreshFailed && (
-          <div role="alert" className="status-box error">
-            Değişiklik kaydedildi ancak liste veya takvim yenilenemedi.{' '}
-            <button type="button" className="ghost-button" onClick={retryRefresh} disabled={saving || reordering}>
-              Yeniden yükle
-            </button>
-          </div>
+        {actionError && <ErrorNotice message={actionError} />}
+        {listError && !composing && (
+          <ErrorNotice message={listError} onRetry={retryRefresh} retryLabel="Yeniden yükle" busy={saving || reordering} />
         )}
 
         {composing ? (
@@ -71,19 +68,21 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
                 </button>
               </div>
 
-              {orderError && <div role="alert">Sıra kaydedilemedi. Günü yeniden açıp tekrar dene.</div>}
-              <NoteList
-                notes={notes}
-                selectedId={selectedNote?.id}
-                saving={saving || reordering}
-                onOpen={openNote}
-                onReorder={reorderNotes}
-              />
+              {(!listError || notes.length > 0) && (
+                <NoteList
+                  notes={notes}
+                  selectedId={selectedNote?.id}
+                  saving={saving || reordering}
+                  onOpen={openNote}
+                  onReorder={reorderNotes}
+                />
+              )}
             </section>
 
             <NoteDetails
               selectedNote={selectedNote}
-              onRetry={failedDetail ? () => openNote(failedDetail) : undefined}
+              error={failedDetail?.message}
+              onRetry={failedDetail ? () => openNote(failedDetail.note) : undefined}
               busy={saving || reordering}
               onEdit={startEdit}
               onDelete={deleteNote}

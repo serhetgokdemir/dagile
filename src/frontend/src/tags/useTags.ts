@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { readError } from '../http';
 import { fetchTags, type AgendaTag } from '../api';
 
 export type TagCatalog = {
   tags: AgendaTag[];
   tagsLoading: boolean;
   tagsError: string | null;
+  reloadTags: (afterSave?: boolean) => Promise<void>;
 };
 
 export function useTags() {
@@ -12,23 +14,29 @@ export function useTags() {
   const [tagsLoading, setTagsLoading] = useState(true);
   const [tagsError, setTagsError] = useState<string | null>(null);
 
-  const loadTags = useCallback(async () => {
+  const latest = useRef(0);
+
+  const reloadTags = useCallback(async (afterSave = false) => {
+    const request = ++latest.current;
     setTagsLoading(true);
     setTagsError(null);
 
     try {
       const data = await fetchTags();
-      setTags(data);
+      if (request === latest.current) setTags(data);
     } catch (error) {
-      setTagsError(error instanceof Error ? error.message : 'Etiketler yüklenemedi.');
+      if (request !== latest.current) return;
+      const context = afterSave ? 'Etiketler kaydedildi ancak liste yenilenemedi.' : 'Etiketler yüklenemedi.';
+      setTagsError(readError(error, context));
     } finally {
-      setTagsLoading(false);
+      if (request === latest.current) setTagsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadTags();
-  }, [loadTags]);
+    void reloadTags();
+    return () => { latest.current++; };
+  }, [reloadTags]);
 
-  return { catalog: { tags, tagsLoading, tagsError }, loadTags };
+  return { tags, tagsLoading, tagsError, reloadTags };
 }

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../../src/api';
+import { ApiError } from '../../src/http';
 import { useDayNotes } from '../../src/dayNotes/useDayNotes';
 import { date, day, details, summary } from '../fixtures';
 
@@ -53,12 +54,12 @@ describe('useDayNotes', () => {
 
   it('restores the previous list and unlocks sorting on a conflict', async () => {
     const { result, onReordered } = await renderDay();
-    vi.mocked(api.reorderAgendaNotes).mockRejectedValueOnce(new Error('Request failed: 409'));
+    vi.mocked(api.reorderAgendaNotes).mockRejectedValueOnce(new ApiError('Günün notları değişmiş.', 409));
 
     await act(() => result.current.reorderNotes([notes[1], notes[0]]));
 
     expect(result.current.notes).toEqual(notes);
-    expect(result.current.orderError).toBe(true);
+    expect(result.current.listError).toBe('Günün notları değişmiş.');
     expect(result.current.reordering).toBe(false);
     expect(onReordered).not.toHaveBeenCalled();
   });

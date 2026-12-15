@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { writeError } from '../http';
 import { saveAgendaTags, type AgendaTag, type AgendaTagDraft } from '../api';
 
 export const tagColorPalette = ['#f7d7d9', '#d9ecff', '#dcf4da', '#fbe8c7', '#eadcff', '#d7f2f1', '#ffe0cc', '#e4e8ff'];
@@ -59,7 +60,7 @@ export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
       await saveAgendaTags(original, normalizedDrafts);
       await onSaved();
     } catch (error) {
-      setTagManagerError(error instanceof Error ? error.message : 'Etiketler kaydedilemedi.');
+      setTagManagerError(writeError(error, 'Etiket kaydı doğrulanamadı. Tekrar kaydetmeden önce güncel listeyi kontrol et.'));
     } finally {
       setTagManagerSaving(false);
     }

@@ -59,7 +59,7 @@ describe('useTagDrafts', () => {
 
     await act(() => result.current.saveTagManager());
 
-    expect(result.current.tagManagerError).toBe('Offline');
+    expect(result.current.tagManagerError).toContain('Etiket kaydı doğrulanamadı');
     expect(result.current.tagManagerSaving).toBe(false);
     expect(result.current.tagDrafts[0].name).toBe('Yeni isim');
     expect(onSaved).not.toHaveBeenCalled();

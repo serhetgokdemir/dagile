@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ErrorNotice } from '../ErrorNotice';
 import { DayNotePreviews } from './DayNotePreviews';
 import { MonthPicker } from './MonthPicker';
 import type { useCalendar } from './useCalendar';
@@ -6,7 +7,7 @@ import type { useCalendar } from './useCalendar';
 type Props = ReturnType<typeof useCalendar>['panel'];
 
 export function CalendarPanel({
-  year, month, calendar, loadingCalendar, calendarError,
+  year, month, calendar, loadingCalendar, calendarError, retryCalendar,
   goToPreviousMonth, goToToday, goToNextMonth, selectMonth, selectedDay, openDay
 }: Props) {
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
@@ -21,12 +22,12 @@ export function CalendarPanel({
             className="calendar-month-button"
             type="button"
             onClick={() => setIsMonthPickerOpen(true)}
-            disabled={!calendar}
+            disabled={loadingCalendar}
             aria-haspopup="dialog"
             aria-expanded={isMonthPickerOpen}
             aria-label="Ay ve yıl seç"
           >
-            <span className="calendar-month-label">{calendar?.monthName ?? 'Yükleniyor'}</span>
+            <span className="calendar-month-label">{loadingCalendar ? 'Yükleniyor' : calendar?.monthName ?? `${month}/${year}`}</span>
             <span className="calendar-month-hint">Ay değiştir</span>
           </button>
         </div>
@@ -53,7 +54,7 @@ export function CalendarPanel({
       )}
 
       {loadingCalendar && <div className="status-box">Takvim yükleniyor...</div>}
-      {calendarError && <div className="status-box error">{calendarError}</div>}
+      {calendarError && <ErrorNotice message={calendarError} onRetry={retryCalendar} />}
 
       {!loadingCalendar && !calendarError && calendar && (
         <>

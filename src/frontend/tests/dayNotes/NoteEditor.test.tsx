@@ -6,7 +6,7 @@ import { details, tag } from '../fixtures';
 function renderEditor() {
   const work = tag('İş');
   const note = { ...details('Plan'), tags: [work] };
-  const catalog = { tags: [work, tag('Ev')], tagsLoading: false, tagsError: null };
+  const catalog = { tags: [work, tag('Ev')], tagsLoading: false, tagsError: null, reloadTags: vi.fn() };
   const onSave = vi.fn();
   render(
     <NoteEditor note={note} catalog={catalog} saving={false}

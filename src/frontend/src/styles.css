@@ -583,13 +583,6 @@ button {
   font-size: 0.98rem;
 }
 
-.tag-section-error {
-  margin: 0;
-  color: #7d1d1d;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
 .tag-chip-row {
   display: flex;
   flex-wrap: wrap;
