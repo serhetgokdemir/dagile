@@ -27,7 +27,7 @@ public sealed class AgendaCalendarService
         var notes = await repository.GetByRangeAsync(gridStart, gridEnd, cancellationToken);
         var notesByDate = notes
             .GroupBy(note => note.NoteDate)
-            .ToDictionary(group => group.Key, group => group.OrderByDescending(note => note.UpdatedAt).ToList());
+            .ToDictionary(group => group.Key, group => group.ToList());
 
         var weeks = new List<CalendarWeekDto>();
         var cursor = gridStart;

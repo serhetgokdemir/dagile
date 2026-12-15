@@ -144,3 +144,9 @@ export function deleteAgendaTag(id: string) {
     }
   });
 }
+export function reorderAgendaNotes(date: string, ids: string[]) {
+  return request<boolean>(`/api/dates/${date}/notes/order`, {
+    method: 'PUT',
+    body: JSON.stringify(ids)
+  });
+}

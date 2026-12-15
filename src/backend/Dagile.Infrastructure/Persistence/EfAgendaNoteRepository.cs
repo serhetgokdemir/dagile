@@ -18,7 +18,10 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
         return await context.AgendaNotes
             .Where(note => note.NoteDate >= startInclusive && note.NoteDate <= endInclusive)
             .OrderBy(note => note.NoteDate)
-            .ThenByDescending(note => note.UpdatedAt)
+            .ThenBy(note => note.SortOrder == 0)
+            .ThenBy(note => note.SortOrder)
+            .ThenBy(note => note.CreatedAt)
+            .ThenBy(note => note.Id)
             .Include(note => note.Tags)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
@@ -54,6 +57,18 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
         note.Update(note.NoteDate, title, content, timestamp, tags);
         await context.SaveChangesAsync(cancellationToken);
         return note;
+    }
+
+    public async Task<bool> ReorderAsync(DateOnly date, Guid[] ids, CancellationToken cancellationToken)
+    {
+        var notes = await context.AgendaNotes.Where(note => note.NoteDate == date).ToListAsync(cancellationToken);
+        if (!AgendaNote.TryReorder(notes, ids))
+        {
+            return false;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)

@@ -20,7 +20,10 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         var result = store.Notes.Values
             .Where(note => note.NoteDate >= startInclusive && note.NoteDate <= endInclusive)
             .OrderBy(note => note.NoteDate)
-            .ThenByDescending(note => note.UpdatedAt)
+            .ThenBy(note => note.SortOrder == 0)
+            .ThenBy(note => note.SortOrder)
+            .ThenBy(note => note.CreatedAt)
+            .ThenBy(note => note.Id)
             .Select(note => note)
             .ToList();
 
@@ -56,6 +59,13 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         note.Update(note.NoteDate, title, content, timestamp, tags);
         store.Notes[id] = note;
         return Task.FromResult<AgendaNote?>(note);
+    }
+
+    public Task<bool> ReorderAsync(DateOnly date, Guid[] ids, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var notes = store.Notes.Values.Where(note => note.NoteDate == date).ToList();
+        return Task.FromResult(AgendaNote.TryReorder(notes, ids));
     }
 
     public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)

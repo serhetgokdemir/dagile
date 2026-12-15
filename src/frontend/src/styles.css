@@ -896,6 +896,31 @@ button {
   box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
 }
 
+.note-list-item[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+
+.note-list-item[data-dragging="true"] {
+  opacity: 0.45;
+}
+
+.note-list-item[data-drop="before"] {
+  box-shadow: inset 0 3px #16743a;
+}
+
+.note-list-item[data-drop="after"] {
+  box-shadow: inset 0 -3px #16743a;
+}
+
+.note-list-item[draggable="true"] strong::after {
+  content: '';
+  float: right;
+  width: 12px;
+  height: 18px;
+  background: radial-gradient(circle, #999 1.4px, transparent 1.6px) 0 0 / 6px 6px;
+}
+
 .note-list-item strong {
   font-size: 0.98rem;
 }

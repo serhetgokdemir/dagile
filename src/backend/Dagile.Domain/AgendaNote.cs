@@ -23,6 +23,25 @@ public sealed class AgendaNote
 
     public DateOnly NoteDate { get; private set; }
 
+    // Zero means unranked. These notes follow manually ordered notes in creation order.
+    public int SortOrder { get; private set; }
+
+    public static bool TryReorder(IReadOnlyCollection<AgendaNote> dayNotes, IReadOnlyList<Guid> ids)
+    {
+        var byId = dayNotes.ToDictionary(note => note.Id);
+        if (ids.Count != byId.Count || !byId.Keys.ToHashSet().SetEquals(ids))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < ids.Count; i++)
+        {
+            byId[ids[i]].SortOrder = i + 1;
+        }
+
+        return true;
+    }
+
     public string Title { get; private set; } = string.Empty;
 
     public string Content { get; private set; } = string.Empty;

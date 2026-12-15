@@ -89,6 +89,16 @@ public static class AgendaEndpoints
             return Results.Ok(result);
         });
 
+        group.MapPut("/dates/{date}/notes/order", async (DateOnly date, Guid[] ids, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        {
+            if (!await repository.ReorderAsync(date, ids, cancellationToken))
+            {
+                return Results.Conflict();
+            }
+
+            return Results.Ok(true);
+        });
+
         group.MapPost("/notes", async (CreateAgendaNoteRequest request, IAgendaNoteRepository noteRepository, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
         {
             var tags = await ResolveTagsAsync(request.TagIds, tagRepository, cancellationToken);

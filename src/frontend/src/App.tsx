@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { NoteList } from './NoteList';
 import ReactMarkdown from 'react-markdown';
 import {
   createAgendaNote,
@@ -9,6 +10,7 @@ import {
   fetchNoteDetails,
   fetchNotesForDate,
   fetchTags,
+  reorderAgendaNotes,
   updateAgendaNote,
   updateAgendaTag
 } from './api';
@@ -92,6 +94,8 @@ export default function App() {
   const [isAdding, setIsAdding] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [orderError, setOrderError] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -484,6 +488,7 @@ export default function App() {
   }, [isMonthPickerOpen, pickerYear, pickerMonth, yearOptions]);
 
   function openDay(day: CalendarDay) {
+    setOrderError(false);
     setSelectedDay(day);
     setSelectedNote(null);
     setIsAdding(false);
@@ -492,6 +497,29 @@ export default function App() {
     setSelectedTagIds([]);
     setFeedbackMessage(null);
     setFeedbackVisible(false);
+  }
+
+  async function reorderNotes(notes: AgendaNoteSummary[]) {
+    if (!selectedDay || reordering || saving) return;
+    const { date } = selectedDay;
+    setOrderError(false);
+    setReordering(true);
+    setSelectedNotes(notes);
+    try {
+      await reorderAgendaNotes(date, notes.map(note => note.id));
+      setCalendar(current => current && ({
+        ...current,
+        weeks: current.weeks.map(week => ({
+          ...week,
+          days: week.days.map(day => day.date === date ? { ...day, notes } : day)
+        }))
+      }));
+    } catch {
+      setSelectedNotes(selectedNotes);
+      setOrderError(true);
+    } finally {
+      setReordering(false);
+    }
   }
 
   async function openNote(note: AgendaNoteSummary) {
@@ -856,14 +884,14 @@ export default function App() {
       </section>
 
       {selectedDay && (
-        <div className="modal-overlay" role="presentation" onClick={() => setSelectedDay(null)}>
+        <div className="modal-overlay" role="presentation" onClick={() => !reordering && setSelectedDay(null)}>
           <aside className="note-modal" role="dialog" aria-modal="true" aria-label="Gün notları" onClick={(event) => event.stopPropagation()}>
             <header className="note-modal-header">
               <div>
                 <p className="modal-eyebrow">Gün</p>
                 <h3>{formatDateLabel(selectedDay.date)}</h3>
               </div>
-              <button className="modal-close" type="button" onClick={() => setSelectedDay(null)}>
+              <button className="modal-close" type="button" onClick={() => !reordering && setSelectedDay(null)}>
                 ×
               </button>
             </header>
@@ -892,7 +920,7 @@ export default function App() {
                         onClick={() => void handleDeleteNote(selectedNote.id, selectedNote.title)}
                         aria-label="Notu sil"
                         title="Sil"
-                        disabled={saving}
+                        disabled={saving || reordering}
                       >
                         <img src="/icons/trash.svg" alt="" aria-hidden="true" />
                       </button>
@@ -975,26 +1003,19 @@ export default function App() {
                 <section className="note-list-pane">
                   <div className="note-pane-header">
                     <h4>Notlar</h4>
-                    <button className="floating-add" type="button" onClick={startCreateNote} aria-label="Yeni not ekle">
+                    <button className="floating-add" type="button" onClick={startCreateNote} disabled={reordering} aria-label="Yeni not ekle">
                       +
                     </button>
                   </div>
 
-                  <div className="note-list">
-                    {selectedNotes.length === 0 && <div className="empty-state">Bu gün için not yok.</div>}
-
-                    {selectedNotes.map((note) => (
-                      <button
-                        className={`note-list-item ${selectedNote?.id === note.id ? 'active' : ''}`}
-                        type="button"
-                        key={note.id}
-                        onClick={() => void openNote(note)}
-                      >
-                        <strong>{note.title}</strong>
-                        <span>{note.contentPreview}</span>
-                      </button>
-                    ))}
-                  </div>
+                  {orderError && <div role="alert">Sıra kaydedilemedi. Günü yeniden açıp tekrar dene.</div>}
+                  <NoteList
+                    notes={selectedNotes}
+                    selectedId={selectedNote?.id}
+                    saving={saving || reordering}
+                    onOpen={openNote}
+                    onReorder={reorderNotes}
+                  />
                 </section>
 
                 <section className="note-detail-pane">
@@ -1002,7 +1023,7 @@ export default function App() {
                     <p className="modal-eyebrow">Detay</p>
                     {selectedNote && (
                       <div className="note-detail-actions">
-                        <button className="ghost-button" type="button" onClick={startEditNote}>
+                        <button className="ghost-button" type="button" onClick={startEditNote} disabled={reordering}>
                           Düzenle
                         </button>
                         <button
@@ -1011,7 +1032,7 @@ export default function App() {
                           onClick={() => void handleDeleteNote(selectedNote.id, selectedNote.title)}
                           aria-label="Notu sil"
                           title="Sil"
-                          disabled={saving}
+                          disabled={saving || reordering}
                         >
                           <img src="/icons/trash.svg" alt="" aria-hidden="true" />
                         </button>

@@ -12,5 +12,7 @@ public interface IAgendaNoteRepository
 
     Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken);
 
+    Task<bool> ReorderAsync(DateOnly date, Guid[] ids, CancellationToken cancellationToken);
+
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
 }
