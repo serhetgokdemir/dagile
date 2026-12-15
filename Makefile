@@ -5,7 +5,7 @@ BACKEND_PROJECT := $(ROOT_DIR)src/backend/Dagile.Api/Dagile.Api.csproj
 BACKEND_TEST_PROJECT := $(ROOT_DIR)tests/backend/Dagile.UnitTests/Dagile.UnitTests.csproj
 FRONTEND_DIR := $(ROOT_DIR)src/frontend
 
-.PHONY: setup restore build backend-build frontend-install frontend-build test backend-test frontend-test clean
+.PHONY: setup restore build backend-build frontend-install frontend-build test backend-test frontend-test integration-test clean
 
 setup: restore frontend-install postgres-bootstrap build
 
@@ -31,6 +31,9 @@ backend-test:
 
 frontend-test:
 	cd $(FRONTEND_DIR) && npm test
+
+integration-test:
+	dotnet test $(ROOT_DIR)tests/backend/Dagile.IntegrationTests
 
 postgres-bootstrap:
 	./scripts/bootstrap-postgres.sh

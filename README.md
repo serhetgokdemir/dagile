@@ -64,7 +64,7 @@ API adresleri:
 - `GET /api/notes/{id}`
 - `POST /api/notes`
 
-## Birim testleri
+## Testler
 
 Proje kökünde `make test` ile backend ve ön yüz testlerini birlikte çalıştırabilirsin. PostgreSQL ve API sunucusunu başlatman gerekmez. İlk kurulumda veya ön yüz bağımlılıkları değiştiğinde önce `make frontend-install` çalıştır. .NET test bağımlılıkları test sırasında geri yüklenir.
 
@@ -72,9 +72,13 @@ Proje kökünde `make test` ile backend ve ön yüz testlerini birlikte çalış
 | --- | --- |
 | `make backend-test` | `tests/backend/Dagile.UnitTests/` altındaki xUnit testleri |
 | `make frontend-test` | Ön yüz tip kontrolü ve `src/frontend/tests/` altındaki Vitest testleri |
-| `make test` | Her iki test grubu |
+| `make test` | Backend birim testleri ve ön yüz testleri |
+| `make integration-test` | Gerçek API ve geçici PostgreSQL ile regresyon testleri |
+| `make test integration-test` | Tüm testler |
 
-Backend testleri domain kurallarını, takvim servisini ve bellek içi repository’yi sınar. Ön yüz testleri jsdom ile bileşenleri ve hook’ları çalıştırır. Gerçek PostgreSQL sorguları ve tarayıcı yerleşimi ayrı doğrulama gerektirir.
+Backend testleri domain kurallarını, takvim servisini ve bellek içi repository’yi sınar. Ön yüz testleri jsdom ile bileşenleri ve hook’ları çalıştırır. Tarayıcı yerleşimi ayrıca kontrol edilir.
+
+`make integration-test` için Unix soketleri, `initdb` ve `pg_ctl` gerekir. Komutu normal kullanıcıyla çalıştır. Testler geçici bir PostgreSQL örneği ve yerel API süreçleri başlatır. Uygulamanın mevcut veritabanına bağlanmaz. Testler bitince geçici örnek kapatılır ve test dizini temizlenir. Çözüm düzeyinde `dotnet test Dagile.slnx` komutu da entegrasyon testlerini çalıştırır.
 
 ## PostgreSQL Kurulumu
 

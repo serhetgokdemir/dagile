@@ -25,4 +25,20 @@ public class AgendaTagTests
         Assert.Equal("Toplantı", tag.Name);
         Assert.Equal("#112233", tag.Color);
     }
+
+    [Fact]
+    public void Create_AppliesStorageLimitsAfterTrimmingAndAddingTheColorPrefix()
+    {
+        var name = new string('a', 100);
+        var color = new string('b', 31);
+
+        var tag = AgendaTag.Create($" {name} ", $" {color} ");
+
+        Assert.Equal(name, tag.Name);
+        Assert.Equal("#" + color, tag.Color);
+        Assert.Throws<ArgumentException>("name", () => tag.Update(name + "a", color));
+        Assert.Throws<ArgumentException>("color", () => tag.Update("Yeni", color + "b"));
+        Assert.Equal(name, tag.Name);
+        Assert.Equal("#" + color, tag.Color);
+    }
 }

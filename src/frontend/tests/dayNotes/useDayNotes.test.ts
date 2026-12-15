@@ -94,6 +94,47 @@ describe('useDayNotes', () => {
     expect(onRefresh).toHaveBeenCalledOnce();
   });
 
+  it('keeps the saved detail when a month refresh fails and retries without another update', async () => {
+    const { result, onRefresh } = await renderDay();
+    vi.mocked(api.fetchNoteDetails).mockResolvedValueOnce(details('A'));
+    await act(() => result.current.openNote(notes[0]));
+    act(() => result.current.startEdit());
+    const updated = { ...details('A'), content: 'Yeni içerik' };
+    vi.mocked(api.updateAgendaNote).mockResolvedValueOnce(updated);
+    onRefresh.mockRejectedValueOnce(new Error('Offline'));
+
+    await act(() => result.current.saveNote({ title: 'A', content: updated.content, tagIds: [] }));
+
+    expect(result.current.composing).toBe(false);
+    expect(result.current.selectedNote).toEqual(updated);
+    expect(result.current.listError).toContain('Takvim yenilenemedi');
+    await act(() => result.current.retryRefresh());
+    expect(result.current.listError).toBeNull();
+    expect(api.updateAgendaNote).toHaveBeenCalledOnce();
+    expect(api.createAgendaNote).not.toHaveBeenCalled();
+  });
+
+  it('clears a deleted selection even when the first list refresh fails', async () => {
+    const { result } = await renderDay();
+    vi.mocked(api.fetchNoteDetails).mockResolvedValueOnce(details('A'));
+    await act(() => result.current.openNote(notes[0]));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(api.deleteAgendaNote).mockResolvedValueOnce(undefined);
+    vi.mocked(api.fetchNotesForDate)
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValueOnce([notes[1]]);
+
+    await act(() => result.current.deleteNote());
+
+    expect(result.current.selectedNote).toBeNull();
+    expect(result.current.listError).toContain('Gün listesi yenilenemedi');
+    await act(() => result.current.retryRefresh());
+    expect(result.current.notes).toEqual([notes[1]]);
+    expect(result.current.listError).toBeNull();
+    expect(api.deleteAgendaNote).toHaveBeenCalledOnce();
+    expect(api.deleteAgendaNote).toHaveBeenCalledWith('A');
+  });
+
   it('keeps the selection and sends no delete request when confirmation is cancelled', async () => {
     const { result, onRefresh } = await renderDay();
     vi.mocked(api.fetchNoteDetails).mockResolvedValueOnce(details('A'));
