@@ -2,8 +2,11 @@
 
 Kurumsal ekipler için agile ajandası uygulaması.
 
-<img src="./repo-assets/mainmenu.png" alt="Uygulama içi görünüm" width="%">
-<img src="./repo-assets/notemenu.png" alt="Uygulama içi görünüm" width="49.5%"> <img src="./repo-assets/tagsmenu.png" alt="Uygulama içi görünüm" width="49.5%">
+<p align="center">
+  <img src="./repo-assets/mainmenu.png" alt="Uygulama içi görünüm" width="100%">
+  <br>
+  <img src="./repo-assets/notemenu.png" alt="Not menüsü görünümü" width="49.6%"> <img src="./repo-assets/tagsmenu.png" alt="Etiket menüsü görünümü" width="49.6%">
+</p>
 
 
 ## Yapı
