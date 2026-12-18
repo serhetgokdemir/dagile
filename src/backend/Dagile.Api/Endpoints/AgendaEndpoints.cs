@@ -7,6 +7,7 @@ public static class AgendaEndpoints
         var group = app.MapGroup("/api");
         group.MapCalendarEndpoints();
         group.MapNoteEndpoints();
+        group.MapSearchEndpoints();
         group.MapTagEndpoints();
         return app;
     }

@@ -15,6 +15,7 @@ public static class DagilePersistenceServiceCollectionExtensions
         services.AddDbContext<DagileDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IAgendaTagRepository, EfAgendaTagRepository>();
         services.AddScoped<IAgendaNoteRepository, EfAgendaNoteRepository>();
+        services.AddScoped<IAgendaNoteSearchRepository, EfAgendaNoteSearchRepository>();
 
         return services;
     }

@@ -103,6 +103,7 @@ API adresleri:
 - `GET /api/calendar/month?year=2026&month=7`
 - `GET /api/dates/2026-07-18/notes`
 - `PUT /api/dates/2026-07-18/notes/order`
+- `GET /api/notes/search`
 - `GET /api/notes/{id}`
 - `POST /api/notes`
 - `PUT /api/notes/{id}`
@@ -116,6 +117,16 @@ API adresleri:
 Yeni not için istemci her taslağa bir `requestId` (UUID) verir. Tekrar denemelerde aynı kimlik kullanılır. Düzenleme gövdesinde ve silme sorgusunda not detayından alınan `version` gerekir. Eski sürümle yapılan değişiklikler 409 döndürür.
 
 `NoteVersionAndUniqueTags` migration’ı UTF-8 ve `und-x-icu` destekli PostgreSQL kullanır. Eşdeğer adlara sahip eski etiketleri numaralandırır ve mevcut not bağlantılarını korur.
+
+### Not arama API’si
+
+```http
+GET /api/notes/search?q=sprint&from=2026-12-01&to=2026-12-31&page=1&pageSize=25&sort=newest
+```
+
+Başlıkta ve Markdown içeriğinde büyük/küçük harf duyarsız arama yapılır. Tarih sınırları dahildir ve ayrı ayrı kullanılabilir. Birden fazla etiket için `tagIds` parametresini her GUID için tekrarla. Seçilen etiketlerden en az biri eşleşmelidir. Metin, tarih ve etiket filtreleri birlikte uygulanır.
+
+Parametresiz istek ajanda tarihine göre en yeni 25 notu getirir. En eski notlar için `sort=oldest` kullan. `pageSize` 1–100 arasında olabilir. Yanıttaki `items` tarihli özetleri, `totalCount` tüm eşleşmelerin sayısını, `page` ve `pageSize` sayfa bilgilerini taşır. Arama arayüzü Faz 4.2 kapsamında eklenecek.
 
 ## Testler
 
@@ -141,6 +152,4 @@ Uygulama PostgreSQL kullanır. `make setup` ve `./scripts/start.sh`, yerel Postg
 1. ~~Not ekleme ve düzenleme kısmında markdown tabanlı bir not tutma sistemi~~ (Tamamlandı)
 2. Import ve Export seçenekleriyle notların aktarılması
 3. "Etiketleri Düzenle" butonunun yanında bulunacak bir "Kaydet ve Çık" butonu ile stop.sh'ı çalıştırmak
-4. Etiket tabanlı filtreleme
-5. Tarih aralığı tabanlı filtreleme
-6. ILIKE tabanlı arama
+4. Metin, tarih aralığı ve etiket filtrelerini kullanan arama arayüzü (API hazır)

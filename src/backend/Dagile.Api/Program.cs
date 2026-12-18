@@ -20,6 +20,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddDagilePersistence(builder.Configuration);
 builder.Services.AddScoped<AgendaCalendarService>();
+builder.Services.AddScoped<AgendaNoteSearchService>();
 builder.Services.AddDagileHealthChecks();
 
 var app = builder.Build();

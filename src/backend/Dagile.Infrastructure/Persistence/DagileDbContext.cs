@@ -14,6 +14,9 @@ public sealed class DagileDbContext : DbContext
 
     public DbSet<AgendaTag> AgendaTags => Set<AgendaTag>();
 
+    [DbFunction("normalize", IsBuiltIn = true)]
+    public static string NormalizeText(string text) => throw new NotSupportedException();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var note = modelBuilder.Entity<AgendaNote>();
