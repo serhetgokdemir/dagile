@@ -12,26 +12,28 @@ export default function App() {
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
 
   return (
-    <main className="app-shell">
-      <section className="hero">
-        <div className="hero-header-row">
-          <div className="hero-copy-block">
-            <h1>Dagile</h1>
-            <p className="hero-copy">
-              Etiket/blok bazlı Agile takip uygulaması.
-            </p>
+    <>
+      <main className="app-shell" inert={!!calendar.selectedDay || isTagManagerOpen}>
+        <section className="hero">
+          <div className="hero-header-row">
+            <div className="hero-copy-block">
+              <h1>Dagile</h1>
+              <p className="hero-copy">
+                Etiket/blok bazlı Agile takip uygulaması.
+              </p>
+            </div>
+
+            <button className="ghost-button hero-action-button" type="button" onClick={() => setIsTagManagerOpen(true)} disabled={catalog.tagsLoading || Boolean(catalog.tagsError)}>
+              Etiketleri Düzenle
+            </button>
           </div>
+          {catalog.tagsError && (
+            <ErrorNotice message={catalog.tagsError} onRetry={() => catalog.reloadTags()} retryLabel="Etiketleri yeniden yükle" />
+          )}
+        </section>
 
-          <button className="ghost-button hero-action-button" type="button" onClick={() => setIsTagManagerOpen(true)} disabled={catalog.tagsLoading || Boolean(catalog.tagsError)}>
-            Etiketleri Düzenle
-          </button>
-        </div>
-        {catalog.tagsError && (
-          <ErrorNotice message={catalog.tagsError} onRetry={() => catalog.reloadTags()} retryLabel="Etiketleri yeniden yükle" />
-        )}
-      </section>
-
-      <CalendarPanel {...calendar.panel} />
+        <CalendarPanel {...calendar.panel} />
+      </main>
 
       {calendar.selectedDay && (
         <DayDialog
@@ -51,6 +53,6 @@ export default function App() {
           onClose={() => setIsTagManagerOpen(false)}
         />
       )}
-    </main>
+    </>
   );
 }

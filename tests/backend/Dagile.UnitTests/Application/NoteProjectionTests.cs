@@ -18,6 +18,19 @@ public class NoteProjectionTests
         Assert.Equal(new string('a', 96) + suffix, summary.ContentPreview);
     }
 
+    [Theory]
+    [InlineData("😀")]
+    [InlineData("e\u0301")]
+    [InlineData("👩‍💻")]
+    public void Preview_PreservesTheLastGrapheme(string grapheme)
+    {
+        var text = new string('x', 95) + grapheme;
+        var note = AgendaNote.Create(new DateOnly(2026, 12, 16), "A", text, DateTimeOffset.UnixEpoch);
+        Assert.Equal(text, AgendaCalendarService.ToSummary(note).ContentPreview);
+        note.Update(note.NoteDate, "A", text + "!", DateTimeOffset.UnixEpoch);
+        Assert.Equal(text + "...", AgendaCalendarService.ToSummary(note).ContentPreview);
+    }
+
     [Fact]
     public void ToDetails_PreservesFullMarkdownAndTagsWhenSummaryIsShortened()
     {

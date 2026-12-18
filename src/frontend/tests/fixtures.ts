@@ -12,7 +12,7 @@ export function summary(id: string): AgendaNoteSummary {
 
 export function details(id: string): AgendaNoteDetails {
   const { title, updatedAt } = summary(id);
-  return { id, title, date, content: '**Tam metin**', tags: [], createdAt: updatedAt, updatedAt };
+  return { id, version: `version-${id}`, title, date, content: '**Tam metin**', tags: [], createdAt: updatedAt, updatedAt };
 }
 
 export function day(notes: AgendaNoteSummary[]): CalendarDay {

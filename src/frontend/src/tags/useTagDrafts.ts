@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useDiscardGuard } from '../useDiscardGuard';
 import { writeError } from '../http';
 import { saveAgendaTags, type AgendaTag, type AgendaTagDraft } from '../api';
 
@@ -14,6 +15,12 @@ export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
   );
   const [tagManagerSaving, setTagManagerSaving] = useState(false);
   const [tagManagerError, setTagManagerError] = useState<string | null>(null);
+
+  const dirty = tagDrafts.length !== original.length || tagDrafts.some((draft, index) => {
+    const tag = original[index];
+    return draft.id !== tag.id || draft.name !== tag.name || draft.color !== tag.color;
+  });
+  const canDiscard = useDiscardGuard(dirty);
 
   function addTagDraft() {
     const draft = { key: `new-${nextKey.current++}`, id: null, name: '', color: tagColorPalette[0] };
@@ -43,7 +50,12 @@ export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
 
     const seenNames = new Set<string>();
     for (const draft of normalizedDrafts) {
-      const normalizedName = draft.name.toLowerCase();
+      if (draft.name.length > 100 || !draft.color || draft.color.length > (draft.color.startsWith('#') ? 32 : 31) ||
+          draft.name.includes('\0') || draft.color.includes('\0')) {
+        setTagManagerError('Etiket adını ve rengini kontrol et.');
+        return;
+      }
+      const normalizedName = draft.name.normalize().replace(/[İı]/g, 'i').toLowerCase();
 
       if (seenNames.has(normalizedName)) {
         setTagManagerError('Etiket isimleri benzersiz olmalı.');
@@ -67,7 +79,7 @@ export function useTagDrafts(tags: AgendaTag[], onSaved: () => Promise<void>) {
   }
 
   return {
-    tagDrafts, tagManagerSaving, tagManagerError,
+    tagDrafts, tagManagerSaving, tagManagerError, canDiscard,
     addTagDraft, updateTagDraft, removeTagDraft, saveTagManager
   };
 }

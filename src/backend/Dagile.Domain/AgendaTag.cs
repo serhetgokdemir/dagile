@@ -21,6 +21,10 @@ public sealed class AgendaTag
 
     public ICollection<AgendaNote> Notes { get; private set; } = new List<AgendaNote>();
 
+    // Fold all Turkish I variants consistently with the database and the editor.
+    public static string NameKey(string name) =>
+        name.Trim().Normalize().Replace('İ', 'i').Replace('ı', 'i').ToLowerInvariant();
+
     public static AgendaTag Create(string name, string color)
     {
         Validate(name, color);
@@ -39,7 +43,7 @@ public sealed class AgendaTag
 
     private static void Validate(string name, string color)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(name) || name.Contains('\0'))
         {
             throw new ArgumentException("Tag name is required.", nameof(name));
         }
@@ -49,7 +53,7 @@ public sealed class AgendaTag
             throw new ArgumentException("Tag name is too long.", nameof(name));
         }
 
-        if (string.IsNullOrWhiteSpace(color))
+        if (string.IsNullOrWhiteSpace(color) || color.Contains('\0'))
         {
             throw new ArgumentException("Tag color is required.", nameof(color));
         }

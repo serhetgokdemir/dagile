@@ -3,8 +3,9 @@ import {
   createAgendaNote, deleteAgendaNote, fetchNoteDetails, fetchNotesForDate,
   reorderAgendaNotes, updateAgendaNote
 } from '../api';
-import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay, UpdateAgendaNoteRequest } from '../api';
+import type { AgendaNoteDetails, AgendaNoteSummary, CalendarDay } from '../api';
 import { readError, writeError } from '../http';
+import { useNoteDraft } from './useNoteDraft';
 import { useFeedback } from './useFeedback';
 
 export type DayNotesOptions = {
@@ -19,7 +20,8 @@ export function useDayNotes({ day, onReordered, onRefresh }: DayNotesOptions) {
   const [failedDetail, setFailedDetail] = useState<{ note: AgendaNoteSummary; message: string } | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [composing, setComposing] = useState(false);
+  const editor = useNoteDraft(day.date, selectedNote);
+  const { draft } = editor;
   const [saving, setSaving] = useState(false);
   const [reordering, setReordering] = useState(false);
   const feedback = useFeedback();
@@ -60,7 +62,7 @@ export function useDayNotes({ day, onReordered, onRefresh }: DayNotesOptions) {
     detailRequest.current++;
     setFailedDetail(null);
     setSelectedNote(note);
-    setComposing(true);
+    editor.start(note);
     setActionError(null);
     feedback.clear();
   }
@@ -113,22 +115,22 @@ export function useDayNotes({ day, onReordered, onRefresh }: DayNotesOptions) {
     detailRequest.current++;
     setSelectedNote(selection);
     setFailedDetail(null);
-    setComposing(false);
+    editor.clear();
     feedback.show(message);
     await refreshLists(true);
   }
 
-  async function saveNote(draft: UpdateAgendaNoteRequest) {
-    if (saving || !composing) return;
+  async function saveNote() {
+    if (saving || !draft || !editor.dirty) return;
     setActionError(null);
     setSaving(true);
     try {
       let updated = null;
-      if (selectedNote) {
+      if (selectedNote && 'version' in draft) {
         updated = await updateAgendaNote(selectedNote.id, draft);
-      } else {
+      } else if ('requestId' in draft) {
         await createAgendaNote({ date: day.date, ...draft });
-      }
+      } else return;
       await finishChange(updated, 'Değişiklikler kaydedildi.');
     } catch (error) {
       setActionError(writeError(error, 'Kayıt doğrulanamadı. Tekrar kaydetmeden önce güncel not listesini kontrol et.'));
@@ -144,7 +146,7 @@ export function useDayNotes({ day, onReordered, onRefresh }: DayNotesOptions) {
     setActionError(null);
     setSaving(true);
     try {
-      await deleteAgendaNote(selectedNote.id);
+      await deleteAgendaNote(selectedNote.id, draft && 'version' in draft ? draft.version : selectedNote.version);
       await finishChange(null, 'Not silindi.');
     } catch (error) {
       setActionError(writeError(error, 'Silme işlemi doğrulanamadı. Güncel not listesini kontrol et.'));
@@ -154,11 +156,16 @@ export function useDayNotes({ day, onReordered, onRefresh }: DayNotesOptions) {
   }
 
   return {
-    notes, selectedNote, composing, saving, reordering, feedback,
+    notes, selectedNote, editor, composing: !!draft, saving, reordering, feedback,
     failedDetail, listError, actionError, retryRefresh,
     openNote, reorderNotes, saveNote, deleteNote,
     startCreate: () => startComposer(null),
     startEdit: () => { if (selectedNote) startComposer(selectedNote); },
-    closeComposer: () => { setActionError(null); setComposing(false); }
+    closeComposer: () => {
+      if (saving || reordering || !editor.canDiscard()) return false;
+      if (draft) editor.clear();
+      setActionError(null);
+      return true;
+    }
   };
 }

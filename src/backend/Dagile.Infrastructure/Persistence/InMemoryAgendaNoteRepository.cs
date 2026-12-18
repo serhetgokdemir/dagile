@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
 using Dagile.Application.Abstractions;
 using Dagile.Domain;
 
@@ -38,16 +38,14 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         return Task.FromResult(note);
     }
 
-    public Task<AgendaNote> AddAsync(AgendaNote note, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken)
+    public Task<bool> TryAddAsync(AgendaNote note, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        note.SetTags(tags);
-        store.Notes[note.Id] = note;
-        return Task.FromResult(note);
+        return Task.FromResult(store.Notes.TryAdd(note.Id, note));
     }
 
-    public Task<AgendaNote?> UpdateAsync(Guid id, string title, string content, DateTimeOffset timestamp, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken)
+    public Task<AgendaNote?> UpdateAsync(Guid id, Guid version, string title, string content, DateTimeOffset timestamp, IReadOnlyCollection<AgendaTag> tags, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -56,6 +54,7 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
             return Task.FromResult<AgendaNote?>(null);
         }
 
+        if (note.Version != version) throw new DbUpdateConcurrencyException();
         note.Update(note.NoteDate, title, content, timestamp, tags);
         store.Notes[id] = note;
         return Task.FromResult<AgendaNote?>(note);
@@ -68,10 +67,12 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         return Task.FromResult(AgendaNote.TryReorder(notes, ids));
     }
 
-    public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    public Task<bool> DeleteAsync(Guid id, Guid version, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (!store.Notes.TryGetValue(id, out var note)) return Task.FromResult(false);
+        if (note.Version != version) throw new DbUpdateConcurrencyException();
         return Task.FromResult(store.Notes.Remove(id));
     }
 }

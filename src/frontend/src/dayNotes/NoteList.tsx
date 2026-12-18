@@ -47,6 +47,7 @@ export function NoteList({ notes, selectedId, saving, onOpen, onReorder }: Props
           key={note.id}
           type="button"
           className={`note-list-item ${selectedId === note.id ? 'active' : ''}`}
+          disabled={saving}
           draggable={sortable}
           title={sortable ? 'Sürükleyerek veya Alt + ↑ / ↓ ile sırala' : undefined}
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"

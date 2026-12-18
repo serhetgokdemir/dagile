@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NoteEditor } from '../../src/dayNotes/NoteEditor';
@@ -8,10 +9,15 @@ function renderEditor() {
   const note = { ...details('Plan'), tags: [work] };
   const catalog = { tags: [work, tag('Ev')], tagsLoading: false, tagsError: null, reloadTags: vi.fn() };
   const onSave = vi.fn();
-  render(
-    <NoteEditor note={note} catalog={catalog} saving={false}
-      onBack={vi.fn()} onDelete={vi.fn()} onSave={onSave} />
-  );
+  const initial = { title: note.title, content: note.content, tagIds: [work.id] };
+  function TestEditor() {
+    const [draft, setDraft] = useState(initial);
+    return <NoteEditor note={note} catalog={catalog} saving={false}
+      draft={draft} dirty={draft !== initial} restored={false}
+      onChange={patch => setDraft({ ...draft, ...patch })}
+      onBack={vi.fn()} onDelete={vi.fn()} onSave={() => onSave(draft)} />;
+  }
+  render(<TestEditor />);
   const save = screen.getByRole<HTMLButtonElement>('button', { name: /Değişiklikleri Kaydet/ });
   return { save, onSave };
 }

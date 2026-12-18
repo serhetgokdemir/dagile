@@ -3,6 +3,7 @@ using Dagile.Application.Models;
 using Dagile.Application.Services;
 using Dagile.Domain;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Dagile.Infrastructure.Persistence;
 
@@ -49,15 +50,14 @@ public sealed class EfAgendaTagRepository : IAgendaTagRepository
 
         context.AgendaTags.RemoveRange(changes.Removed);
         context.AgendaTags.AddRange(changes.Added);
-        await context.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await SaveTagsAsync(cancellationToken, transaction);
         return true;
     }
 
     public async Task<AgendaTag> AddAsync(AgendaTag tag, CancellationToken cancellationToken)
     {
         await context.AgendaTags.AddAsync(tag, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveTagsAsync(cancellationToken);
         return tag;
     }
 
@@ -71,8 +71,22 @@ public sealed class EfAgendaTagRepository : IAgendaTagRepository
         }
 
         tag.Update(name, color);
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveTagsAsync(cancellationToken);
         return tag;
+    }
+
+    private async Task SaveTagsAsync(CancellationToken cancellationToken, Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex.GetBaseException() is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "UQ_agenda_tags_NameKey" })
+        {
+            throw new ArgumentException("Etiket adları benzersiz olmalı.", ex);
+        }
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)

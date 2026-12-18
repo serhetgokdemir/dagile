@@ -62,6 +62,7 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        EnsureUniqueName(tag.Name, tag.Id);
         store.Tags[tag.Id] = tag;
         return Task.FromResult(tag);
     }
@@ -75,6 +76,7 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
             return Task.FromResult<AgendaTag?>(null);
         }
 
+        EnsureUniqueName(name, id);
         tag.Update(name, color);
         store.Tags[id] = tag;
         return Task.FromResult<AgendaTag?>(tag);
@@ -85,6 +87,13 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
         cancellationToken.ThrowIfCancellationRequested();
 
         return Task.FromResult(RemoveTag(id));
+    }
+
+    private void EnsureUniqueName(string name, Guid id)
+    {
+        var key = AgendaTag.NameKey(name);
+        if (store.Tags.Values.Any(tag => tag.Id != id && AgendaTag.NameKey(tag.Name) == key))
+            throw new ArgumentException("Etiket adları benzersiz olmalı.");
     }
 
     private bool RemoveTag(Guid id)

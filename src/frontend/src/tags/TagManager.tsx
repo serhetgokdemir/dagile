@@ -10,7 +10,7 @@ type Props = {
 
 export function TagManager({ tags, onReload, onClose }: Props) {
   const {
-    tagDrafts, tagManagerSaving, tagManagerError,
+    tagDrafts, tagManagerSaving, tagManagerError, canDiscard,
     addTagDraft, updateTagDraft, removeTagDraft, saveTagManager
   } = useTagDrafts(tags, async () => {
     await onReload(true);
@@ -18,7 +18,7 @@ export function TagManager({ tags, onReload, onClose }: Props) {
   });
 
   function dismiss() {
-    if (tagManagerSaving) return;
+    if (tagManagerSaving || !canDiscard()) return;
     if (tagManagerError) void onReload();
     onClose();
   }

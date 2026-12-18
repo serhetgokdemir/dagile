@@ -13,13 +13,13 @@ type Props = DayNotesOptions & {
 
 export function DayDialog({ catalog, onClose, ...options }: Props) {
   const {
-    notes, selectedNote, composing, saving, reordering, feedback,
+    notes, selectedNote, editor, saving, reordering, feedback,
     failedDetail, listError, actionError, retryRefresh,
     openNote, reorderNotes, saveNote, deleteNote, startCreate, startEdit, closeComposer
   } = useDayNotes(options);
 
   function closeDialog() {
-    if (!saving && !reordering) onClose();
+    if (closeComposer()) onClose();
   }
 
   return (
@@ -45,13 +45,17 @@ export function DayDialog({ catalog, onClose, ...options }: Props) {
         )}
 
         {actionError && <ErrorNotice message={actionError} />}
-        {listError && !composing && (
+        {listError && !editor.draft && (
           <ErrorNotice message={listError} onRetry={retryRefresh} retryLabel="Yeniden yükle" busy={saving || reordering} />
         )}
 
-        {composing ? (
+        {editor.draft ? (
           <NoteEditor
             note={selectedNote}
+            draft={editor.draft}
+            dirty={editor.dirty}
+            restored={editor.restored}
+            onChange={editor.change}
             catalog={catalog}
             saving={saving}
             onBack={closeComposer}

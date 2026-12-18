@@ -21,6 +21,7 @@ public sealed class DagileDbContext : DbContext
 
         note.ToTable("agenda_notes");
         note.HasKey(x => x.Id);
+        note.Property(x => x.Version).IsConcurrencyToken().HasDefaultValueSql("gen_random_uuid()");
         note.Property(x => x.NoteDate).HasColumnType("date");
         note.Property(x => x.SortOrder).HasDefaultValue(0);
         note.Property(x => x.Title).HasMaxLength(200).IsRequired();
@@ -31,6 +32,8 @@ public sealed class DagileDbContext : DbContext
         tag.ToTable("agenda_tags");
         tag.HasKey(x => x.Id);
         tag.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        tag.Property<string>("NameKey").HasComputedColumnSql(
+            """lower(translate(normalize(btrim("Name")), 'İı', 'ii') COLLATE "und-x-icu")""", stored: true);
         tag.Property(x => x.Color).HasMaxLength(32).IsRequired();
 
         note.HasMany(x => x.Tags)

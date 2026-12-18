@@ -21,6 +21,8 @@ public sealed class AgendaNote
 
     public Guid Id { get; private set; }
 
+    public Guid Version { get; private set; } = Guid.NewGuid();
+
     public DateOnly NoteDate { get; private set; }
 
     // Zero means unranked. These notes follow manually ordered notes in creation order.
@@ -52,7 +54,7 @@ public sealed class AgendaNote
 
     public ICollection<AgendaTag> Tags { get; private set; } = new List<AgendaTag>();
 
-    public static AgendaNote Create(DateOnly noteDate, string title, string content, DateTimeOffset timestamp, IEnumerable<AgendaTag>? tags = null)
+    public static AgendaNote Create(DateOnly noteDate, string title, string content, DateTimeOffset timestamp, IEnumerable<AgendaTag>? tags = null, Guid? requestId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -65,7 +67,7 @@ public sealed class AgendaNote
         }
 
         return new AgendaNote(
-            Guid.NewGuid(),
+            requestId ?? Guid.NewGuid(),
             noteDate,
             title.Trim(),
             content.Trim(),
@@ -92,6 +94,7 @@ public sealed class AgendaNote
         NoteDate = noteDate;
         Title = title.Trim();
         Content = content.Trim();
+        Version = Guid.NewGuid();
         UpdatedAt = timestamp;
         SetTags(tags);
     }

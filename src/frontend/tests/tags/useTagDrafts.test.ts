@@ -30,6 +30,18 @@ describe('useTagDrafts', () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it.each([['İŞ', ' ış '], ['IŞ', 'iŞ'], ['İş', 'I\u0307s\u0327'], ['Kafé', 'kafe\u0301']])(
+    'rejects equivalent Unicode names %s and %s', async (first, second) => {
+      const { result } = renderDrafts();
+      act(() => {
+        result.current.updateTagDraft('Plan', { name: first });
+        result.current.updateTagDraft('Ev', { name: second });
+      });
+      await act(() => result.current.saveTagManager());
+      expect(result.current.tagManagerError).toContain('benzersiz');
+      expect(api.saveAgendaTags).not.toHaveBeenCalled();
+    });
+
   it('distinguishes edited, removed and newly added tags by identity', async () => {
     const { result, onSaved } = renderDrafts();
     const [first, second] = result.current.tagDrafts;

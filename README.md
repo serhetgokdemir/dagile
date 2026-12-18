@@ -18,7 +18,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - `src/backend/Dockerfile`: .NET 10 Alpine multi-stage API imajı
 - `src/frontend`: React 19 + TypeScript + Vite istemcisi (modüler CSS yapısı)
 - `src/frontend/Dockerfile` ve `src/frontend/nginx.conf`: Nginx tabanlı üretim sunumu ve `/api` reverse proxy
-- `compose.yaml`: `db`, `api` ve `web` servisleri için kaynak sınırlı Docker Compose tanımı
+- `compose.yaml` ve `compose.standalone.yaml` ile yerel veya ayrı PostgreSQL kullanan API ve web servisleri
 - `scripts/bootstrap-postgres.sh`, `scripts/start.sh`, `scripts/stop.sh`: yerel geliştirme scriptleri
 - `Makefile`: kurulum, build, test ve Docker komutları
 
@@ -28,6 +28,8 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - Gün kartları, sığma ölçümü, gün içi not listesi ve sürükle-bırak / `Alt + ↑ / ↓` sıralama
 - Markdown tabanlı not oluşturma, düzenleme, canlı önizleme, detay modalı ve silme
 - Etiket yönetimi (8 renk paleti, toplu kaydetme) ve notlara çoklu etiket bağlama
+- Aynı sekmede not taslağı kurtarma, kayıt sırasında editör kilidi ve kaydedilmemiş değişiklikler için çıkış onayı
+- Tekrarlanan kayıt isteklerinde mükerrer notları ve eşzamanlı düzenlemelerde eski sürümle yazmayı önleme
 - EF Core Migrations ile otomatik şema yönetimi ve ilk kurulumda tek seferlik varsayılan etiket seed'i
 
 ## Gereksinimler
@@ -101,12 +103,16 @@ API adresleri:
 - `GET /api/notes/{id}`
 - `POST /api/notes`
 - `PUT /api/notes/{id}`
-- `DELETE /api/notes/{id}`
+- `DELETE /api/notes/{id}?version={version}`
 - `GET /api/tags`
 - `PUT /api/tags`
 - `POST /api/tags`
 - `PUT /api/tags/{id}`
 - `DELETE /api/tags/{id}`
+
+Yeni not için istemci her taslağa bir `requestId` (UUID) verir. Tekrar denemelerde aynı kimlik kullanılır. Düzenleme gövdesinde ve silme sorgusunda not detayından alınan `version` gerekir. Eski sürümle yapılan değişiklikler 409 döndürür.
+
+`NoteVersionAndUniqueTags` migration’ı UTF-8 ve `und-x-icu` destekli PostgreSQL kullanır. Eşdeğer adlara sahip eski etiketleri numaralandırır ve mevcut not bağlantılarını korur.
 
 ## Testler
 

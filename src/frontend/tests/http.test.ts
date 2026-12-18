@@ -29,8 +29,9 @@ describe('HTTP error handling', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(new Response('<html>Proxy error</html>')));
 
-    await expect(deleteAgendaNote('a')).resolves.toBeUndefined();
-    await expect(deleteAgendaNote('b')).rejects.toBeInstanceOf(ApiError);
+    await expect(deleteAgendaNote('a', 'v1')).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith('/api/notes/a?version=v1', expect.objectContaining({ method: 'DELETE' }));
+    await expect(deleteAgendaNote('b', 'v2')).rejects.toBeInstanceOf(ApiError);
   });
 
   it('reports an expired request without waiting for a real timeout', async () => {

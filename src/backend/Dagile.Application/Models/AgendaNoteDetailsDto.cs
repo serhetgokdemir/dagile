@@ -7,4 +7,5 @@ public sealed record AgendaNoteDetailsDto(
     string Content,
     IReadOnlyList<AgendaTagDto> Tags,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    Guid Version);

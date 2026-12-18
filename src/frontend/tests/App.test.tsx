@@ -67,7 +67,12 @@ describe('App recovery', () => {
       original, tags: [{ ...original[0], name: 'Sprint' }]
     });
 
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect(screen.getByDisplayValue('Sprint')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
     await waitFor(() => expect(manage.disabled).toBe(false));
     fireEvent.click(manage);
     expect(screen.getByDisplayValue('Güncel')).toBeTruthy();

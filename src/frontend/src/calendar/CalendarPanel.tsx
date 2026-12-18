@@ -1,3 +1,4 @@
+import { firstYear, lastYear, withinCalendar } from './calendarRange';
 import { useState } from 'react';
 import { ErrorNotice } from '../ErrorNotice';
 import { DayNotePreviews } from './DayNotePreviews';
@@ -32,13 +33,13 @@ export function CalendarPanel({
           </button>
         </div>
         <div className="month-controls">
-          <button className="ghost-button" type="button" onClick={goToPreviousMonth}>
+          <button className="ghost-button" type="button" disabled={year === firstYear && month === 1} onClick={goToPreviousMonth}>
             Önceki
           </button>
           <button className="ghost-button" type="button" onClick={goToToday}>
             Bugün
           </button>
-          <button className="ghost-button" type="button" onClick={goToNextMonth}>
+          <button className="ghost-button" type="button" disabled={year === lastYear && month === 12} onClick={goToNextMonth}>
             Sonraki
           </button>
         </div>
@@ -69,7 +70,9 @@ export function CalendarPanel({
 
           <div className="calendar-grid">
             {weeks.flatMap((week, weekIndex) =>
-              week.days.map((day) => (
+              week.days.map((day) => !withinCalendar(day.date) ? (
+                <article key={day.date} className="day-card muted" aria-hidden="true" inert />
+              ) : (
                 <article
                   className={`day-card ${day.isCurrentMonth ? 'current' : 'muted'} ${selectedDay?.date === day.date ? 'selected' : ''}`}
                   key={`${weekIndex}-${day.date}`}

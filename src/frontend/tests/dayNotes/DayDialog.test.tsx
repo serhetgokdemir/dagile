@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../../src/api';
 import { DayDialog } from '../../src/dayNotes/DayDialog';
@@ -99,6 +99,67 @@ describe('DayDialog recovery', () => {
     expect(screen.getByDisplayValue('**Taslak**')).toBeTruthy();
     expect(api.createAgendaNote).toHaveBeenCalledOnce();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('locks the entire editor while saving and keeps the draft after a conflict', async () => {
+    let fail!: (error: Error) => void;
+    vi.mocked(api.updateAgendaNote).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    vi.mocked(api.fetchNoteDetails).mockResolvedValueOnce({ ...full, tags: [{ id: '1', name: 'Ev', color: '#fff' }] });
+    renderDay();
+    fireEvent.click(await screen.findByText(preview.title));
+    fireEvent.click(await screen.findByRole('button', { name: 'Düzenle' }));
+    const title = screen.getByLabelText<HTMLInputElement>('Başlık');
+    fireEvent.change(title, { target: { value: 'Yeni başlık' } });
+    fireEvent.click(screen.getByRole('button', { name: /Değişiklikleri Kaydet/ }));
+    expect(title.disabled).toBe(true);
+    expect(screen.getByPlaceholderText<HTMLTextAreaElement>(/madde 1/).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /etiketini kaldır/ })).toBeNull();
+    expect(screen.getAllByRole<HTMLButtonElement>('button').every(button => button.disabled)).toBe(true);
+    fireEvent.submit(title.form!);
+    expect(api.updateAgendaNote).toHaveBeenCalledOnce();
+    fail(new ApiError('Not değişmiş.', 409));
+    await screen.findByRole('alert');
+    expect(title.disabled).toBe(false);
+    expect(title.value).toBe('Yeni başlık');
+    expect(screen.getByRole('button', { name: /etiketini kaldır/ })).toBeTruthy();
+  });
+
+  it('guards back, overlay, close and page unload until the user discards the draft', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderDay();
+    await screen.findByText(preview.title);
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni not ekle' }));
+    fireEvent.change(screen.getByLabelText('Başlık'), { target: { value: 'Taslak' } });
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Geri' }));
+    fireEvent.click(screen.getByRole('presentation'));
+    fireEvent.click(screen.getByRole('button', { name: '×' }));
+    expect(confirm).toHaveBeenCalledTimes(3);
+    expect(screen.getByDisplayValue('Taslak')).toBeTruthy();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Geri' }));
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    expect(sessionStorage.length).toBe(0);
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('retries a restored draft with the same request ID and clears it only on success', async () => {
+    vi.mocked(api.createAgendaNote).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(full);
+    renderDay();
+    await submitNewNote();
+    await screen.findByRole('alert');
+    cleanup();
+    renderDay();
+    await screen.findByText(preview.title);
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni not ekle' }));
+    expect(screen.getByDisplayValue('**Taslak**')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Kaydet/ }));
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    const calls = vi.mocked(api.createAgendaNote).mock.calls;
+    expect(calls[1]).toEqual(calls[0]);
+    expect(sessionStorage.length).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni not ekle' }));
+    expect(screen.queryByDisplayValue('Rapor')).toBeNull();
   });
 
   it('does not report an empty day when the initial read fails without cached notes', async () => {

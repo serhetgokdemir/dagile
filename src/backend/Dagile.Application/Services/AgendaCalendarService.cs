@@ -63,7 +63,8 @@ public sealed class AgendaCalendarService
         note.Content,
         note.Tags.Select(ToTagDto).ToList(),
         note.CreatedAt,
-        note.UpdatedAt);
+        note.UpdatedAt,
+        note.Version);
 
     public static AgendaNoteSummaryDto ToSummary(AgendaNote note) => new(
         note.Id,
@@ -88,6 +89,13 @@ public sealed class AgendaCalendarService
             return content;
         }
 
-        return content[..maxLength].TrimEnd() + "...";
+        var elements = StringInfo.GetTextElementEnumerator(content);
+        for (var count = 0; elements.MoveNext(); count++)
+        {
+            if (count == maxLength)
+                return content[..elements.ElementIndex].TrimEnd() + "...";
+        }
+
+        return content;
     }
 }

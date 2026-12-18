@@ -20,7 +20,7 @@ public sealed class TemporaryPostgres : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Run("initdb", "-D", Data, "-U", "postgres", "-A", "trust", "--no-sync");
+        await Run("initdb", "-D", Data, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--no-sync");
         await Run("pg_ctl", "-D", Data, "-l", Path.Combine(root.FullName, "postgres.log"),
             "-o", $"-k '{root.FullName}' -h '' -p 5432", "-w", "start");
     }

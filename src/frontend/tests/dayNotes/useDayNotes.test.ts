@@ -11,9 +11,9 @@ const notes = [summary('A'), summary('B')];
 
 async function renderDay(snapshot: api.AgendaNoteSummary[] = []) {
   const options = { day: day(snapshot), onReordered: vi.fn(), onRefresh: vi.fn() };
-  const { result } = renderHook(() => useDayNotes(options));
+  const { result, unmount } = renderHook(() => useDayNotes(options));
   await waitFor(() => expect(result.current.notes).toEqual(notes));
-  return { result, ...options };
+  return { result, unmount, ...options };
 }
 
 describe('useDayNotes', () => {
@@ -86,12 +86,35 @@ describe('useDayNotes', () => {
     vi.mocked(api.fetchNotesForDate).mockResolvedValueOnce([...notes, summary('C')]);
     act(() => result.current.startCreate());
 
-    await act(() => result.current.saveNote(draft));
+    act(() => result.current.editor.change(draft));
+    await act(() => result.current.saveNote());
 
-    expect(api.createAgendaNote).toHaveBeenCalledWith({ ...draft, date });
+    expect(api.createAgendaNote).toHaveBeenCalledWith({ ...draft, date, requestId: expect.stringMatching(/^[a-f0-9-]{36}$/) });
     expect(result.current.notes.map(n => n.id)).toEqual(['A', 'B', 'C']);
     expect(result.current.composing).toBe(false);
     expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('never gives a restored edit a newer version from a different editor', async () => {
+    const original = details('A');
+    vi.mocked(api.fetchNoteDetails).mockResolvedValueOnce(original)
+      .mockResolvedValueOnce({ ...original, version: 'newer', title: 'Elsewhere' });
+    const first = await renderDay();
+    await act(() => first.result.current.openNote(notes[0]));
+    act(() => first.result.current.startEdit());
+    act(() => first.result.current.editor.change({ title: 'My draft' }));
+    first.unmount();
+
+    const { result } = await renderDay();
+    await act(() => result.current.openNote(notes[0]));
+    act(() => result.current.startEdit());
+    vi.mocked(api.updateAgendaNote).mockRejectedValueOnce(new ApiError('Eski sürüm', 409));
+    await act(() => result.current.saveNote());
+    expect(api.updateAgendaNote).toHaveBeenCalledWith('A', expect.objectContaining({
+      title: 'My draft', version: original.version
+    }));
+    expect(result.current.editor.draft?.title).toBe('My draft');
+    expect(result.current.actionError).toBe('Eski sürüm');
   });
 
   it('keeps the saved detail when a month refresh fails and retries without another update', async () => {
@@ -103,7 +126,9 @@ describe('useDayNotes', () => {
     vi.mocked(api.updateAgendaNote).mockResolvedValueOnce(updated);
     onRefresh.mockRejectedValueOnce(new Error('Offline'));
 
-    await act(() => result.current.saveNote({ title: 'A', content: updated.content, tagIds: [] }));
+    act(() => result.current.editor.change({ content: updated.content }));
+    await act(() => result.current.saveNote());
+    expect(api.updateAgendaNote).toHaveBeenCalledWith('A', { title: 'A', content: updated.content, tagIds: [], version: details('A').version });
 
     expect(result.current.composing).toBe(false);
     expect(result.current.selectedNote).toEqual(updated);
@@ -132,7 +157,7 @@ describe('useDayNotes', () => {
     expect(result.current.notes).toEqual([notes[1]]);
     expect(result.current.listError).toBeNull();
     expect(api.deleteAgendaNote).toHaveBeenCalledOnce();
-    expect(api.deleteAgendaNote).toHaveBeenCalledWith('A');
+    expect(api.deleteAgendaNote).toHaveBeenCalledWith('A', details('A').version);
   });
 
   it('keeps the selection and sends no delete request when confirmation is cancelled', async () => {

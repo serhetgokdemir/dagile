@@ -15,6 +15,7 @@ export type AgendaNoteSummary = {
 };
 
 export type AgendaNoteDetails = {
+  version: string;
   id: string;
   date: string;
   title: string;
@@ -44,18 +45,14 @@ export type CalendarMonth = {
   weeks: CalendarWeek[];
 };
 
-export type CreateAgendaNoteRequest = {
-  date: string;
+export type NoteDraft = {
   title: string;
   content: string;
   tagIds: string[];
 };
 
-export type UpdateAgendaNoteRequest = {
-  title: string;
-  content: string;
-  tagIds: string[];
-};
+export type CreateAgendaNoteRequest = NoteDraft & { date: string; requestId: string };
+export type UpdateAgendaNoteRequest = NoteDraft & { version: string };
 
 export type AgendaTagDraft = {
   id: string | null;
@@ -93,8 +90,8 @@ export function updateAgendaNote(id: string, payload: UpdateAgendaNoteRequest) {
   });
 }
 
-export function deleteAgendaNote(id: string) {
-  return request<void>(`/api/notes/${id}`, { method: 'DELETE', noContent: true });
+export function deleteAgendaNote(id: string, version: string) {
+  return request<void>(`/api/notes/${id}?version=${encodeURIComponent(version)}`, { method: 'DELETE', noContent: true });
 }
 
 export function saveAgendaTags(original: AgendaTag[], tags: AgendaTagDraft[]) {

@@ -45,7 +45,7 @@ public static class AgendaEndpoints
             }
             catch (ArgumentException)
             {
-                return ApiErrors.Invalid("Etiket adı ve rengi zorunludur. Ad en fazla 100, renk en fazla 32 karakter olabilir.");
+                return ApiErrors.Invalid("Etiket adı benzersiz ve en fazla 100 karakter olmalı. Renk zorunlu ve en fazla 32 karakter olabilir.");
             }
         });
 
@@ -61,7 +61,7 @@ public static class AgendaEndpoints
             }
             catch (ArgumentException)
             {
-                return ApiErrors.Invalid("Etiket adı ve rengi zorunludur. Ad en fazla 100, renk en fazla 32 karakter olabilir.");
+                return ApiErrors.Invalid("Etiket adı benzersiz ve en fazla 100 karakter olmalı. Renk zorunlu ve en fazla 32 karakter olabilir.");
             }
         });
 
@@ -81,9 +81,9 @@ public static class AgendaEndpoints
                 return ApiErrors.Invalid("Ay 1 ile 12 arasında olmalı.");
             }
 
-            if (year is < 1900 or > 2100)
+            if (!CalendarRange.Includes(year))
             {
-                return ApiErrors.Invalid("Yıl 1900 ile 2100 arasında olmalı.");
+                return ApiErrors.Invalid(CalendarRange.Error);
             }
 
             var calendar = await service.GetMonthAsync(year, month, cancellationToken);
@@ -99,17 +99,21 @@ public static class AgendaEndpoints
                 : Results.Ok(AgendaCalendarService.ToDetails(note));
         });
 
-        group.MapGet("/dates/{date}/notes", async (DateOnly date, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        group.MapGet("/dates/{date}/notes", async (string date, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
         {
-            var notes = await repository.GetByRangeAsync(date, date, cancellationToken);
+            if (!CalendarRange.TryParse(date, out var day)) return ApiErrors.Invalid(CalendarRange.DateError);
+
+            var notes = await repository.GetByRangeAsync(day, day, cancellationToken);
             var result = notes.Select(AgendaCalendarService.ToSummary).ToList();
 
             return Results.Ok(result);
         });
 
-        group.MapPut("/dates/{date}/notes/order", async (DateOnly date, Guid[] ids, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        group.MapPut("/dates/{date}/notes/order", async (string date, Guid[] ids, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
         {
-            if (!await repository.ReorderAsync(date, ids, cancellationToken))
+            if (!CalendarRange.TryParse(date, out var day)) return ApiErrors.Invalid(CalendarRange.DateError);
+
+            if (!await repository.ReorderAsync(day, ids, cancellationToken))
             {
                 return ApiErrors.Conflict("Günün notları değişmiş. Sıralamadan önce listeyi yenile.");
             }
@@ -124,10 +128,8 @@ public static class AgendaEndpoints
                 return error;
             }
 
-            if (request.Date == default)
-            {
-                return ApiErrors.Invalid("Geçerli bir not tarihi gir.");
-            }
+            if (!CalendarRange.Includes(request.Date.Year)) return ApiErrors.Invalid(CalendarRange.Error);
+            if (request.RequestId == Guid.Empty) return ApiErrors.Invalid("Yeni not için bir istek kimliği gönder.");
 
             var tags = await ResolveTagsAsync(request.TagIds, tagRepository, cancellationToken);
 
@@ -136,11 +138,20 @@ public static class AgendaEndpoints
                 return ApiErrors.Invalid("Seçilen etiketlerden biri artık mevcut değil. Etiketleri kontrol et.");
             }
 
-            var now = DateTimeOffset.UtcNow;
-            var note = AgendaNote.Create(request.Date, request.Title, request.Content, now, tags);
-            var created = await noteRepository.AddAsync(note, tags, cancellationToken);
+            var note = AgendaNote.Create(request.Date, request.Title, request.Content, DateTimeOffset.UtcNow, tags, request.RequestId);
+            if (await noteRepository.TryAddAsync(note, cancellationToken))
+            {
+                return Results.Created($"/api/notes/{note.Id}", AgendaCalendarService.ToDetails(note));
+            }
 
-            return Results.Created($"/api/notes/{created.Id}", AgendaCalendarService.ToDetails(created));
+            var existing = await noteRepository.GetByIdAsync(note.Id, cancellationToken);
+            if (existing is null || existing.NoteDate != note.NoteDate || existing.Title != note.Title ||
+                existing.Content != note.Content || !existing.Tags.Select(t => t.Id).ToHashSet().SetEquals(tags.Select(t => t.Id)))
+            {
+                return ApiErrors.Conflict("Bu taslak daha önce farklı içerikle kaydedilmiş. Günün notlarını kontrol et.");
+            }
+
+            return Results.Ok(AgendaCalendarService.ToDetails(existing));
         });
 
         group.MapPut("/notes/{id:guid}", async (Guid id, UpdateAgendaNoteRequest request, IAgendaNoteRepository noteRepository, IAgendaTagRepository tagRepository, CancellationToken cancellationToken) =>
@@ -150,6 +161,8 @@ public static class AgendaEndpoints
                 return error;
             }
 
+            if (request.Version == Guid.Empty) return ApiErrors.Invalid("Not sürümü gerekli.");
+
             var tags = await ResolveTagsAsync(request.TagIds, tagRepository, cancellationToken);
 
             if (tags is null)
@@ -157,16 +170,18 @@ public static class AgendaEndpoints
                 return ApiErrors.Invalid("Seçilen etiketlerden biri artık mevcut değil. Etiketleri kontrol et.");
             }
 
-            var updated = await noteRepository.UpdateAsync(id, request.Title, request.Content, DateTimeOffset.UtcNow, tags, cancellationToken);
+            var updated = await noteRepository.UpdateAsync(id, request.Version, request.Title, request.Content, DateTimeOffset.UtcNow, tags, cancellationToken);
 
             return updated is null
                 ? Results.NotFound()
                 : Results.Ok(AgendaCalendarService.ToDetails(updated));
         });
 
-        group.MapDelete("/notes/{id:guid}", async (Guid id, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
+        group.MapDelete("/notes/{id:guid}", async (Guid id, Guid version, IAgendaNoteRepository repository, CancellationToken cancellationToken) =>
         {
-            var deleted = await repository.DeleteAsync(id, cancellationToken);
+            if (version == Guid.Empty) return ApiErrors.Invalid("Not sürümü gerekli.");
+
+            var deleted = await repository.DeleteAsync(id, version, cancellationToken);
 
             return deleted
                 ? Results.NoContent()
@@ -182,6 +197,9 @@ public static class AgendaEndpoints
         {
             return ApiErrors.Invalid("Not başlığı 1 ile 200 karakter arasında olmalı.");
         }
+
+        if (title.Contains('\0') || content?.Contains('\0') == true)
+            return ApiErrors.Invalid("Başlık ve içerik boş karakter (U+0000) içeremez.");
 
         return string.IsNullOrWhiteSpace(content) ? ApiErrors.Invalid("Not içeriği boş olamaz.") : null;
     }

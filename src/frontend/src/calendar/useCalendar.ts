@@ -1,3 +1,4 @@
+import { firstYear, lastYear } from './calendarRange';
 import { useEffect, useRef, useState } from 'react';
 import { readError } from '../http';
 import { fetchCalendarMonth } from '../api';
@@ -6,7 +7,7 @@ import type { AgendaNoteSummary, CalendarDay, CalendarMonth } from '../api';
 function initialMonthState() {
   const today = new Date();
   return {
-    year: today.getFullYear(),
+    year: Math.min(lastYear, Math.max(firstYear, today.getFullYear())),
     month: today.getMonth() + 1
   };
 }
@@ -54,7 +55,10 @@ export function useCalendar() {
   }, [year, month, retry]);
 
   function goToPreviousMonth() {
-    setMonthCursor(({ year, month }) => (month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 }));
+    setMonthCursor(current => {
+      if (current.month > 1) return { ...current, month: current.month - 1 };
+      return current.year === firstYear ? current : { year: current.year - 1, month: 12 };
+    });
   }
 
   function goToToday() {
@@ -62,7 +66,10 @@ export function useCalendar() {
   }
 
   function goToNextMonth() {
-    setMonthCursor(({ year, month }) => (month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 }));
+    setMonthCursor(current => {
+      if (current.month < 12) return { ...current, month: current.month + 1 };
+      return current.year === lastYear ? current : { year: current.year + 1, month: 1 };
+    });
   }
 
   function updateDayNotes(date: string, notes: AgendaNoteSummary[]) {

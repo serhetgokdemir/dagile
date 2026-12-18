@@ -15,7 +15,7 @@ public sealed record AgendaTagChanges(IReadOnlyList<AgendaTag> Added, IReadOnlyL
         }
 
         var remaining = current.ToDictionary(tag => tag.Id);
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<string>(StringComparer.Ordinal);
         var additions = new List<AgendaTag>();
         var updates = new List<(AgendaTag Tag, AgendaTagDraft Draft)>();
 
@@ -23,7 +23,7 @@ public sealed record AgendaTagChanges(IReadOnlyList<AgendaTag> Added, IReadOnlyL
         {
             ArgumentNullException.ThrowIfNull(draft);
             var tag = AgendaTag.Create(draft.Name, draft.Color);
-            if (!names.Add(tag.Name))
+            if (!names.Add(AgendaTag.NameKey(tag.Name)))
             {
                 throw new ArgumentException("Invalid or duplicate tag.");
             }

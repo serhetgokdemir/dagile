@@ -15,10 +15,11 @@ public class InMemoryAgendaNoteRepositoryTests
         repository = new InMemoryAgendaNoteRepository(store);
     }
 
-    private Task<AgendaNote> Add(string title, int minute, int dayOffset = 0)
+    private async Task<AgendaNote> Add(string title, int minute, int dayOffset = 0)
     {
         var note = AgendaNote.Create(Day.AddDays(dayOffset), title, "Metin", DateTimeOffset.UnixEpoch.AddMinutes(minute));
-        return repository.AddAsync(note, [], default);
+        Assert.True(await repository.TryAddAsync(note, default));
+        return note;
     }
 
     [Fact]
@@ -26,7 +27,7 @@ public class InMemoryAgendaNoteRepositoryTests
     {
         var later = await Add("B", 2);
         var earlier = await Add("A", 1);
-        await repository.UpdateAsync(earlier.Id, "Yeni başlık", "Düzenlendi", DateTimeOffset.UnixEpoch.AddHours(1), [], default);
+        await repository.UpdateAsync(earlier.Id, earlier.Version, "Yeni başlık", "Düzenlendi", DateTimeOffset.UnixEpoch.AddHours(1), [], default);
 
         var notes = await repository.GetByRangeAsync(Day, Day, default);
 
@@ -41,7 +42,7 @@ public class InMemoryAgendaNoteRepositoryTests
         Assert.True(await repository.ReorderAsync(Day, [b.Id, a.Id], default));
         await Add("C", 3);
         await Add("D", 4);
-        await repository.UpdateAsync(b.Id, "B2", "Düzenlendi", DateTimeOffset.UnixEpoch.AddHours(1), [], default);
+        await repository.UpdateAsync(b.Id, b.Version, "B2", "Düzenlendi", DateTimeOffset.UnixEpoch.AddHours(1), [], default);
 
         var notes = await repository.GetByRangeAsync(Day, Day, default);
 

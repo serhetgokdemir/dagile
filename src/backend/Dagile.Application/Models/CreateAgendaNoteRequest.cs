@@ -4,4 +4,5 @@ public sealed record CreateAgendaNoteRequest(
     DateOnly Date,
     string Title,
     string Content,
-    IReadOnlyList<Guid>? TagIds);
+    IReadOnlyList<Guid>? TagIds,
+    Guid RequestId);

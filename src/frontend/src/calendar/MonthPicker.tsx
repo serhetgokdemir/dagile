@@ -1,3 +1,4 @@
+import { firstYear, lastYear } from './calendarRange';
 import { useEffect, useRef, useState } from 'react';
 
 const monthNames = [
@@ -27,9 +28,7 @@ export function MonthPicker({ year, month, onSelect, onClose }: Props) {
   const [pickerMonth, setPickerMonth] = useState(month);
   const selectedYear = useRef<HTMLButtonElement>(null);
   const selectedMonth = useRef<HTMLButtonElement>(null);
-  const startYear = 2020;
-  const endYear = Math.max(2030, year);
-  const yearOptions = Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index);
+  const yearOptions = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
