@@ -33,7 +33,8 @@ Kurumsal ekipler için agile ajandası uygulaması.
 ## Gereksinimler
 
 **Docker ile çalıştırma için:**
-- Docker Engine ve Docker Compose v2
+- Docker Desktop ve Docker Compose v2
+- Ortak veri modunda bilgisayarda çalışan PostgreSQL ve mevcut Dagile veritabanı
 
 **Yerel geliştirme için:**
 - .NET SDK 10
@@ -43,25 +44,27 @@ Kurumsal ekipler için agile ajandası uygulaması.
 
 ## Docker ile Çalıştırma
 
-Tüm yığını (`db`, `api`, `web`) kaynak sınırlarıyla derleyip başlatmak için:
+Varsayılan olarak `make docker-up` ile `./scripts/start.sh` bilgisayarındaki aynı PostgreSQL veritabanını kullanır. Birinde yaptığın değişiklikler diğerinde de kalıcıdır. İki pencere aynı anda açıksa güncel liste için sayfayı yenile.
 
 ```bash
 make docker-up
-# veya: docker compose up -d --build
 ```
 
-Uygulama varsayılan olarak `http://localhost:8080` üzerinden açılır (değiştirmek için `DAGILE_PORT=5173 docker compose up -d`).
+Docker Desktop üzerinden API, `host.docker.internal:5432` adresindeki `dagile` veritabanına bağlanır. Yerel PostgreSQL çalışmalıdır. Web arayüzü [localhost:8080](http://localhost:8080) adresindedir. Portu değiştirmek için `DAGILE_PORT=8081 make docker-up` kullanabilirsin.
 
-- `db`: `postgres:18-alpine`, düşük bellek profili (`shared_buffers=32MB`, `max_connections=25`, `192m` limit), kalıcı `dagile_pgdata` volume'u. Yalnızca Docker iç ağında dinler; yerel 5432 portuyla çakışmaz.
-- `api`: `mcr.microsoft.com/dotnet/aspnet:10.0-alpine` (non-root, `icu-libs` ile `tr-TR` kültür desteği, `DOTNET_GCHeapHardLimit=0x8000000`, `256m` limit). Açılışta `MigrateAsync()` ile veritabanını otomatik hazırlar.
-- `web`: `nginx:1.27-alpine` (`worker_processes 1`, gzip, `48m` limit), statik ön yüzü sunar ve `/api/` ile `/health` isteklerini `api:8080` adresine yönlendirir.
+- API açılışta EF Core migration'larını uygular. Alpine imajında Türkçe ay ve gün adları için `icu-data-full` bulunur.
+- Nginx statik dosyaları sunar ve API isteklerini Docker iç ağında iletir. Web portu yalnızca bu bilgisayara açılır.
 
-Durdurmak için:
+### Ayrı Docker veritabanı
+
+Yerel PostgreSQL olmadan çalışmak veya eski Docker kayıtlarına erişmek için aşağıdaki modu kullan. Bu mod `dagile_pgdata` volume'unda ayrı bir PostgreSQL örneği çalıştırır. Veriler otomatik olarak birleştirilmez.
 
 ```bash
 make docker-down
-# veritabanı volume'unu da silmek için: docker compose down -v
+make docker-standalone
 ```
+
+Ortak veritabanına dönmek için `make docker-down` ardından `make docker-up` çalıştır. `make docker-down` iki modda da kalıcı verileri korur.
 
 ## Kurulum ve Çalıştırma
 

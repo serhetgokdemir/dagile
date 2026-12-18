@@ -5,7 +5,7 @@ BACKEND_PROJECT := $(ROOT_DIR)src/backend/Dagile.Api/Dagile.Api.csproj
 BACKEND_TEST_PROJECT := $(ROOT_DIR)tests/backend/Dagile.UnitTests/Dagile.UnitTests.csproj
 FRONTEND_DIR := $(ROOT_DIR)src/frontend
 
-.PHONY: setup restore build backend-build frontend-install frontend-build test backend-test frontend-test integration-test docker-up docker-down docker-logs clean
+.PHONY: setup restore build backend-build frontend-install frontend-build test backend-test frontend-test integration-test docker-up docker-standalone docker-down docker-logs clean
 
 setup: restore frontend-install postgres-bootstrap build
 
@@ -41,8 +41,11 @@ postgres-bootstrap:
 docker-up:
 	docker compose up -d --build
 
+docker-standalone:
+	docker compose -f compose.yaml -f compose.standalone.yaml up -d --build
+
 docker-down:
-	docker compose down
+	docker compose -f compose.yaml -f compose.standalone.yaml down
 
 docker-logs:
 	docker compose logs -f

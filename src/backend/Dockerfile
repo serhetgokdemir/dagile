@@ -20,7 +20,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 WORKDIR /app
 
 # Turkish culture ("tr-TR") requires ICU data in Alpine images.
-RUN apk add --no-cache icu-libs tzdata
+RUN apk add --no-cache icu-libs icu-data-full tzdata
 
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_HTTP_PORTS=8080 \

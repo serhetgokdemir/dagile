@@ -1,47 +1,11 @@
 services:
-  db:
-    image: postgres:18-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-dagile}
-      POSTGRES_USER: ${POSTGRES_USER:-dagile}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dagile}
-    command:
-      - postgres
-      - -c
-      - shared_buffers=32MB
-      - -c
-      - work_mem=2MB
-      - -c
-      - maintenance_work_mem=16MB
-      - -c
-      - max_connections=25
-    volumes:
-      - dagile_pgdata:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dagile} -d ${POSTGRES_DB:-dagile}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
-    mem_limit: 192m
-    cpus: 0.5
-    logging:
-      driver: json-file
-      options:
-        max-size: "5m"
-        max-file: "2"
-
   api:
     build:
       context: ./src/backend
       dockerfile: Dockerfile
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
-      ConnectionStrings__Postgres: Host=db;Port=5432;Database=${POSTGRES_DB:-dagile};Username=${POSTGRES_USER:-dagile};Password=${POSTGRES_PASSWORD:-dagile}
+      ConnectionStrings__Postgres: "Host=${DAGILE_DOCKER_POSTGRES_HOST:-host.docker.internal};Port=${DAGILE_POSTGRES_PORT:-5432};Database=${DAGILE_POSTGRES_DB:-dagile};Username=${DAGILE_POSTGRES_USER:-dagile};Password=${DAGILE_POSTGRES_PASSWORD:-dagile}"
     mem_limit: 256m
     cpus: 0.75
     logging:
@@ -59,7 +23,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${DAGILE_PORT:-8080}:80"
+      - "127.0.0.1:${DAGILE_PORT:-8080}:80"
     mem_limit: 48m
     cpus: 0.25
     logging:
@@ -67,6 +31,3 @@ services:
       options:
         max-size: "5m"
         max-file: "2"
-
-volumes:
-  dagile_pgdata:
