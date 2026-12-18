@@ -27,6 +27,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - Pazartesi başlangıçlı aylık takvim görünümü ve ay/yıl seçici modalı
 - Gün kartları, sığma ölçümü, gün içi not listesi ve sürükle-bırak / `Alt + ↑ / ↓` sıralama
 - Markdown tabanlı not oluşturma, düzenleme, canlı önizleme, detay modalı ve silme
+- **Ara ve Filtrele** ile tüm notlarda metin, tarih aralığı ve çoklu etiket araması (`Ctrl + K` veya `⌘ + K`)
 - Etiket yönetimi (8 renk paleti, toplu kaydetme) ve notlara çoklu etiket bağlama
 - Aynı sekmede not taslağı kurtarma, kayıt sırasında editör kilidi ve kaydedilmemiş değişiklikler için çıkış onayı
 - Tekrarlanan kayıt isteklerinde mükerrer notları ve eşzamanlı düzenlemelerde eski sürümle yazmayı önleme
@@ -126,7 +127,7 @@ GET /api/notes/search?q=sprint&from=2026-12-01&to=2026-12-31&page=1&pageSize=25&
 
 Başlıkta ve Markdown içeriğinde büyük/küçük harf duyarsız arama yapılır. Tarih sınırları dahildir ve ayrı ayrı kullanılabilir. Birden fazla etiket için `tagIds` parametresini her GUID için tekrarla. Seçilen etiketlerden en az biri eşleşmelidir. Metin, tarih ve etiket filtreleri birlikte uygulanır.
 
-Parametresiz istek ajanda tarihine göre en yeni 25 notu getirir. En eski notlar için `sort=oldest` kullan. `pageSize` 1–100 arasında olabilir. Yanıttaki `items` tarihli özetleri, `totalCount` tüm eşleşmelerin sayısını, `page` ve `pageSize` sayfa bilgilerini taşır. Arama arayüzü Faz 4.2 kapsamında eklenecek.
+Parametresiz istek ajanda tarihine göre en yeni 25 notu getirir. En eski notlar için `sort=oldest` kullan. `pageSize` 1–100 arasında olabilir. Yanıttaki `items` tarihli özetleri, `totalCount` tüm eşleşmelerin sayısını, `page` ve `pageSize` sayfa bilgilerini taşır. Arama penceresi seçilen notun tam içeriğini `GET /api/notes/{id}` ile yükler.
 
 ## Testler
 
@@ -152,4 +153,4 @@ Uygulama PostgreSQL kullanır. `make setup` ve `./scripts/start.sh`, yerel Postg
 1. ~~Not ekleme ve düzenleme kısmında markdown tabanlı bir not tutma sistemi~~ (Tamamlandı)
 2. Import ve Export seçenekleriyle notların aktarılması
 3. "Etiketleri Düzenle" butonunun yanında bulunacak bir "Kaydet ve Çık" butonu ile stop.sh'ı çalıştırmak
-4. Metin, tarih aralığı ve etiket filtrelerini kullanan arama arayüzü (API hazır)
+4. ~~Metin, tarih aralığı ve etiket filtrelerini kullanan arama arayüzü~~ (Tamamlandı)

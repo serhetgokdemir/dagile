@@ -25,14 +25,16 @@ async function responseError(response: Response) {
   return new ApiError(messages[status] ?? 'İstek reddedildi.', status);
 }
 
-type WriteOptions = {
-  method: 'POST' | 'PUT' | 'DELETE';
+type RequestOptions = {
+  signal?: AbortSignal;
+  method?: 'POST' | 'PUT' | 'DELETE';
   body?: string;
   noContent?: boolean;
 };
 
-export async function request<T>(path: string, options?: WriteOptions): Promise<T> {
-  const signal = AbortSignal.timeout(15_000);
+export async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  const timeout = AbortSignal.timeout(15_000);
+  const signal = options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   try {
     const response = await fetch(path, {
       method: options?.method,
@@ -51,7 +53,7 @@ export async function request<T>(path: string, options?: WriteOptions): Promise<
     if (data == null) throw new ApiError('Sunucu boş yanıt verdi.');
     return data;
   } catch (error) {
-    if (error instanceof ApiError) throw error;
+    if (options?.signal?.aborted || error instanceof ApiError) throw error;
     if (signal.aborted) throw new ApiError('İstek zaman aşımına uğradı.');
     if (error instanceof SyntaxError) throw new ApiError('Sunucu yanıtı okunamadı.');
     throw new ApiError('Sunucuya ulaşılamadı. Bağlantını kontrol et.');

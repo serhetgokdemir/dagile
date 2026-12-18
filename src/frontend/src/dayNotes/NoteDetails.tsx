@@ -8,10 +8,10 @@ import { MarkdownPreview } from './MarkdownPreview';
 type Props = {
   selectedNote: AgendaNoteDetails | null;
   busy: boolean;
-  onEdit: () => void;
+  onEdit?: () => void;
   error?: string;
   onRetry?: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 };
 
 export function NoteDetails({ selectedNote, busy, onEdit, error, onRetry, onDelete }: Props) {
@@ -19,7 +19,7 @@ export function NoteDetails({ selectedNote, busy, onEdit, error, onRetry, onDele
     <section className="note-detail-pane">
       <div className="note-pane-header note-detail-header">
         <p className="modal-eyebrow">Detay</p>
-        {selectedNote && (
+        {selectedNote && onEdit && onDelete && (
           <div className="note-detail-actions">
             <button className="ghost-button" type="button" onClick={onEdit} disabled={busy}>
               Düzenle

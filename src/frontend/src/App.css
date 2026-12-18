@@ -65,3 +65,44 @@
     display: none;
   }
 }
+
+.hero-actions,
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.hero-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.search-trigger svg {
+  color: var(--accent);
+}
+
+.search-trigger kbd {
+  padding: 0.15rem 0.32rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--gray);
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 640px) {
+  .hero-header-row {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .hero-actions {
+    justify-content: flex-start;
+  }
+
+  .search-trigger kbd {
+    display: none;
+  }
+}
