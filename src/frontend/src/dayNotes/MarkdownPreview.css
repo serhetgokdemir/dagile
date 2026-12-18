@@ -44,6 +44,13 @@
   line-height: 1.25;
 }
 
+.markdown-rendered h1 { font-size: 1.75rem; }
+.markdown-rendered h2 { font-size: 1.5rem; }
+.markdown-rendered h3 { font-size: 1.3rem; }
+.markdown-rendered h4 { font-size: 1.15rem; }
+.markdown-rendered h5 { font-size: 1.05rem; }
+.markdown-rendered h6 { font-size: 1rem; }
+
 .markdown-rendered p,
 .markdown-rendered ul,
 .markdown-rendered ol,

@@ -130,6 +130,25 @@
   opacity: 0.58;
 }
 
+.day-card[aria-current="date"] {
+  position: relative;
+  opacity: 1;
+}
+
+.day-card[aria-current="date"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+.day-card[aria-current="date"] .day-number {
+  background: var(--accent);
+  color: white;
+  font-weight: 900;
+}
+
 .day-card header {
   display: flex;
   justify-content: space-between;

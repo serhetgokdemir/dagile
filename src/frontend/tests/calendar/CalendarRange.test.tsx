@@ -8,6 +8,31 @@ import { day } from '../fixtures';
 vi.mock('../../src/api');
 
 describe('calendar boundaries', () => {
+  it('moves the current date marker at local midnight across a year boundary', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 59));
+      vi.mocked(api.fetchCalendarMonth).mockResolvedValue({
+        year: 2026, month: 12, monthName: 'Aralık', weekdayNames: ['Perşembe', 'Cuma'],
+        weeks: [{ days: [
+          { ...day([]), date: '2026-12-31', dayNumber: 31 },
+          { ...day([]), date: '2027-01-01', dayNumber: 1, isCurrentMonth: false }
+        ] }]
+      });
+      const { result } = renderHook(useCalendar);
+      await act(async () => { await Promise.resolve(); });
+      render(<CalendarPanel {...result.current.panel} />);
+      const current = () => screen.getByRole('button', { current: 'date' });
+      expect(current().getAttribute('aria-label')).toContain('2026-12-31');
+      act(() => vi.advanceTimersByTime(1000));
+      expect(current().getAttribute('aria-label')).toContain('2027-01-01');
+      act(() => vi.advanceTimersByTime(86400000));
+      expect(screen.queryByRole('button', { current: 'date' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     { year: 1900, month: 1, button: 'Önceki' },
     { year: 2100, month: 12, button: 'Sonraki' }

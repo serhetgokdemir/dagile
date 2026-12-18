@@ -140,7 +140,7 @@
 }
 
 .note-pane-header h4,
-.detail-card h4 {
+.detail-card > h4 {
   margin: 0;
   font-size: 1.15rem;
 }
