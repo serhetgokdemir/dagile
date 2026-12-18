@@ -90,13 +90,16 @@ Uygulamayı kapatma:
 ```
 
 `make setup` bağımlılıkları hazırlar ve yerel PostgreSQL üzerinde `dagile` rolü ile veritabanını oluşturur. `make build` backend ve frontend üretim build'ini alır. `./scripts/start.sh` backend ve frontend'i başlatır; PostgreSQL sunucusunun yerel makinede çalışıyor olması gerekir. `./scripts/stop.sh` çalışan süreçleri kapatır. Scriptler, uygulamaya ayrılmış 5093 ve 5173 portlarındaki eski dinleyen süreçleri temizler.
-API açılırken EF Core `MigrateAsync()` çalışır ve mevcut notlar korunur. Varsayılan etiketler yalnızca ilk migration (`InitialCreate`) uygulanırken bir kez eklenir. Sonraki açılışlarda etiketler son haliyle korunur. Tüm etiketleri silersen liste boş kalır.
+API açılırken EF Core `MigrateAsync()` çalışır ve mevcut notlar korunur. `IndexAgendaNotesByDate` migration’ı gün ve ay sorguları için `NoteDate` indeksi oluşturur. Varsayılan etiketler yalnızca ilk migration (`InitialCreate`) uygulanırken bir kez eklenir. Sonraki açılışlarda etiketler son haliyle korunur. Tüm etiketleri silersen liste boş kalır.
+
+`make frontend-install` ve Docker derlemesi `npm ci` kullanır. Bağımlılık değiştirirken `src/frontend/package.json` ile `src/frontend/package-lock.json` dosyalarını birlikte güncelle.
 
 Yerel geliştirmede backend varsayılan olarak `http://localhost:5093`, frontend `http://localhost:5173` üzerinde çalışır.
 
 API adresleri:
 
-- `GET /health`
+- `GET /health/live` API sürecini kontrol eder.
+- `GET /health/ready` ve `GET /health` not tablosuna erişimi de kontrol eder. Hazır olduğunda 200, veritabanı erişim hatasında 503 döner.
 - `GET /api/calendar/month?year=2026&month=7`
 - `GET /api/dates/2026-07-18/notes`
 - `PUT /api/dates/2026-07-18/notes/order`

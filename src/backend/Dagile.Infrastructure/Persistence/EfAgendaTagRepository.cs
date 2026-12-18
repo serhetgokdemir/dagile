@@ -16,11 +16,12 @@ public sealed class EfAgendaTagRepository : IAgendaTagRepository
         this.context = context;
     }
 
-    public async Task<IReadOnlyList<AgendaTag>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<AgendaTagDto>> GetAllAsync(CancellationToken cancellationToken)
     {
         return await context.AgendaTags
             .AsNoTracking()
             .OrderBy(tag => tag.Name)
+            .Select(tag => new AgendaTagDto(tag.Id, tag.Name, tag.Color))
             .ToListAsync(cancellationToken);
     }
 

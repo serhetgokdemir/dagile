@@ -1,3 +1,4 @@
+using Dagile.Application.Models;
 using Dagile.Application.Abstractions;
 using Dagile.Application.Services;
 using Dagile.Domain;
@@ -20,7 +21,7 @@ public class AgendaCalendarServiceTests
         var repository = new Mock<IAgendaNoteRepository>(MockBehavior.Strict);
         using var cancellation = new CancellationTokenSource();
         repository.Setup(r => r.GetByRangeAsync(first, last, cancellation.Token))
-            .ReturnsAsync(Array.Empty<AgendaNote>());
+            .ReturnsAsync(Array.Empty<DatedNoteSummary>());
         var service = new AgendaCalendarService(repository.Object);
 
         var calendar = await service.GetMonthAsync(year, month, cancellation.Token);
@@ -53,7 +54,8 @@ public class AgendaCalendarServiceTests
 
         var repository = new Mock<IAgendaNoteRepository>();
         repository.Setup(r => r.GetByRangeAsync(new DateOnly(2026, 11, 30), new DateOnly(2027, 1, 3), default))
-            .ReturnsAsync(new[] { first, second, adjacent });
+            .ReturnsAsync(new[] { first, second, adjacent }
+                .Select(n => new DatedNoteSummary(n.NoteDate, AgendaCalendarService.ToSummary(n))).ToArray());
         var service = new AgendaCalendarService(repository.Object);
 
         var calendar = await service.GetMonthAsync(2026, 12, default);

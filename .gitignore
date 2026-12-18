@@ -17,6 +17,7 @@ src/frontend/vite.config.d.ts
 # Node
 node_modules/
 package-lock.json
+!src/frontend/package-lock.json
 pnpm-lock.yaml
 yarn.lock
 

@@ -1,12 +1,13 @@
+using Dagile.Application.Models;
 using Dagile.Domain;
 
 namespace Dagile.Application.Abstractions;
 
 public interface IAgendaNoteRepository
 {
-    Task<IReadOnlyList<AgendaNote>> GetByRangeAsync(DateOnly startInclusive, DateOnly endInclusive, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DatedNoteSummary>> GetByRangeAsync(DateOnly startInclusive, DateOnly endInclusive, CancellationToken cancellationToken);
 
-    Task<AgendaNote?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<AgendaNoteDetailsDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
     Task<bool> TryAddAsync(AgendaNote note, CancellationToken cancellationToken);
 

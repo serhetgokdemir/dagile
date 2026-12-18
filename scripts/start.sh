@@ -13,7 +13,7 @@ BACKEND_PID_FILE="$PID_DIR/backend.pid"
 FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 APP_URL="${DAGILE_APP_URL:-http://localhost:5173}"
 AUTO_OPEN_BROWSER="${DAGILE_AUTO_OPEN:-1}"
-BACKEND_HEALTH_URL="${DAGILE_BACKEND_HEALTH_URL:-http://localhost:5093/health}"
+BACKEND_HEALTH_URL="${DAGILE_BACKEND_HEALTH_URL:-http://localhost:5093/health/ready}"
 STARTUP_TIMEOUT_SECONDS="${DAGILE_STARTUP_TIMEOUT:-30}"
 
 mkdir -p "$PID_DIR"
@@ -91,7 +91,7 @@ wait_for_http() {
   fi
 
   while (( elapsed < timeout )); do
-    if curl -fsS "$url" >/dev/null 2>&1; then
+    if curl -fsS --max-time 4 "$url" >/dev/null 2>&1; then
       return 0
     fi
 

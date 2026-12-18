@@ -21,6 +21,7 @@ public sealed class DagileDbContext : DbContext
 
         note.ToTable("agenda_notes");
         note.HasKey(x => x.Id);
+        note.HasIndex(x => x.NoteDate);
         note.Property(x => x.Version).IsConcurrencyToken().HasDefaultValueSql("gen_random_uuid()");
         note.Property(x => x.NoteDate).HasColumnType("date");
         note.Property(x => x.SortOrder).HasDefaultValue(0);

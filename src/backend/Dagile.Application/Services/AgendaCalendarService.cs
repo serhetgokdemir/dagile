@@ -7,6 +7,7 @@ namespace Dagile.Application.Services;
 
 public sealed class AgendaCalendarService
 {
+    public const int PreviewLength = 96;
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
     private static readonly string[] Weekdays = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 
@@ -26,7 +27,7 @@ public sealed class AgendaCalendarService
 
         var notes = await repository.GetByRangeAsync(gridStart, gridEnd, cancellationToken);
         var notesByDate = notes
-            .GroupBy(note => note.NoteDate)
+            .GroupBy(row => row.Date, row => row.Summary)
             .ToDictionary(group => group.Key, group => group.ToList());
 
         var weeks = new List<CalendarWeekDto>();
@@ -45,7 +46,7 @@ public sealed class AgendaCalendarService
                     cursor.ToString("dddd", Turkish),
                     cursor.Day,
                     cursor.Month == month,
-                    (dayNotes ?? []).Select(ToSummary).ToList()));
+                    dayNotes ?? []));
 
                 cursor = cursor.AddDays(1);
             }
@@ -69,7 +70,7 @@ public sealed class AgendaCalendarService
     public static AgendaNoteSummaryDto ToSummary(AgendaNote note) => new(
         note.Id,
         note.Title,
-        CreatePreview(note.Content),
+        CreatePreview(note.Content, out _),
         note.Tags.Select(ToTagDto).ToList(),
         note.UpdatedAt);
 
@@ -80,11 +81,10 @@ public sealed class AgendaCalendarService
 
     private static int GetMondayIndex(DayOfWeek dayOfWeek) => ((int)dayOfWeek + 6) % 7;
 
-    private static string CreatePreview(string content)
+    public static string CreatePreview(string content, out bool truncated)
     {
-        const int maxLength = 96;
-
-        if (content.Length <= maxLength)
+        truncated = false;
+        if (content.Length <= PreviewLength)
         {
             return content;
         }
@@ -92,8 +92,11 @@ public sealed class AgendaCalendarService
         var elements = StringInfo.GetTextElementEnumerator(content);
         for (var count = 0; elements.MoveNext(); count++)
         {
-            if (count == maxLength)
+            if (count == PreviewLength)
+            {
+                truncated = true;
                 return content[..elements.ElementIndex].TrimEnd() + "...";
+            }
         }
 
         return content;

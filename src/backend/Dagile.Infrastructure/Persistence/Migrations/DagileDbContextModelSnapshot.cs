@@ -59,6 +59,8 @@ namespace Dagile.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("NoteDate");
+
                     b.ToTable("agenda_notes", (string)null);
                 });
 

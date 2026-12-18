@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      '^/health(/(ready|live))?([?]|$)': 'http://localhost:5093',
       '/api': {
         target: 'http://localhost:5093',
         changeOrigin: true

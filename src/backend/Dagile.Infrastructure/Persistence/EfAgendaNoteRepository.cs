@@ -1,4 +1,6 @@
 using Dagile.Application.Abstractions;
+using Dagile.Application.Models;
+using Dagile.Application.Services;
 using Dagile.Domain;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -14,26 +16,65 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
         this.context = context;
     }
 
-    public async Task<IReadOnlyList<AgendaNote>> GetByRangeAsync(DateOnly startInclusive, DateOnly endInclusive, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DatedNoteSummary>> GetByRangeAsync(DateOnly startInclusive, DateOnly endInclusive, CancellationToken cancellationToken)
     {
-        return await context.AgendaNotes
+        const int prefixLength = 4 * AgendaCalendarService.PreviewLength;
+        var range = context.AgendaNotes.AsNoTracking()
             .Where(note => note.NoteDate >= startInclusive && note.NoteDate <= endInclusive)
             .OrderBy(note => note.NoteDate)
             .ThenBy(note => note.SortOrder == 0)
             .ThenBy(note => note.SortOrder)
             .ThenBy(note => note.CreatedAt)
-            .ThenBy(note => note.Id)
-            .Include(note => note.Tags)
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+            .ThenBy(note => note.Id);
+
+        IQueryable<SummaryRow> Project(IQueryable<AgendaNote> notes, bool limitContent) =>
+            notes.Select(note => new SummaryRow(
+                note.NoteDate, note.Id, note.Title,
+                limitContent ? note.Content.Substring(0, prefixLength) : note.Content,
+                note.Tags.Select(tag => new AgendaTagDto(tag.Id, tag.Name, tag.Color)).ToList(),
+                note.UpdatedAt));
+
+        var rows = await Project(range, true).ToListAsync(cancellationToken);
+        var summaries = new DatedNoteSummary?[rows.Count];
+        Dictionary<Guid, int>? incomplete = null;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var preview = AgendaCalendarService.CreatePreview(row.Content, out var truncated);
+            // PostgreSQL counts code points. Even 384 can represent fewer than 97 graphemes.
+            if (!truncated && row.Content.Length >= prefixLength)
+                (incomplete ??= new())[row.Id] = i;
+            else
+                summaries[i] = row.ToSummary(preview);
+        }
+
+        if (incomplete is null) return summaries!;
+
+        // Fetch exceptional rows in one batch. Omit any notes deleted between the two reads.
+        var ids = incomplete.Keys.ToList();
+        var fullRows = await Project(range.Where(n => ids.Contains(n.Id)), false).ToListAsync(cancellationToken);
+        foreach (var row in fullRows)
+            summaries[incomplete[row.Id]] = row.ToSummary(AgendaCalendarService.CreatePreview(row.Content, out _));
+
+        return summaries.OfType<DatedNoteSummary>().ToList();
     }
 
-    public async Task<AgendaNote?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    private sealed record SummaryRow(DateOnly Date, Guid Id, string Title, string Content,
+        IReadOnlyList<AgendaTagDto> Tags, DateTimeOffset UpdatedAt)
     {
-        return await context.AgendaNotes
-            .Include(note => note.Tags)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(note => note.Id == id, cancellationToken);
+        public DatedNoteSummary ToSummary(string preview) =>
+            new(Date, new AgendaNoteSummaryDto(Id, Title, preview, Tags, UpdatedAt));
+    }
+
+    public Task<AgendaNoteDetailsDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return context.AgendaNotes.AsNoTracking()
+            .Where(note => note.Id == id)
+            .Select(note => new AgendaNoteDetailsDto(
+                note.Id, note.NoteDate, note.Title, note.Content,
+                note.Tags.Select(tag => new AgendaTagDto(tag.Id, tag.Name, tag.Color)).ToList(),
+                note.CreatedAt, note.UpdatedAt, note.Version))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> TryAddAsync(AgendaNote note, CancellationToken cancellationToken)
@@ -84,16 +125,11 @@ public sealed class EfAgendaNoteRepository : IAgendaNoteRepository
 
     public async Task<bool> DeleteAsync(Guid id, Guid version, CancellationToken cancellationToken)
     {
-        var note = await context.AgendaNotes.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var note = context.AgendaNotes.Where(item => item.Id == id);
+        if (await note.Where(item => item.Version == version).ExecuteDeleteAsync(cancellationToken) == 1)
+            return true;
 
-        if (note is null)
-        {
-            return false;
-        }
-
-        if (note.Version != version) throw new DbUpdateConcurrencyException();
-        context.AgendaNotes.Remove(note);
-        await context.SaveChangesAsync(cancellationToken);
-        return true;
+        if (await note.AnyAsync(cancellationToken)) throw new DbUpdateConcurrencyException();
+        return false;
     }
 }

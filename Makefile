@@ -19,7 +19,7 @@ backend-build:
 	dotnet build $(BACKEND_PROJECT)
 
 frontend-install:
-	cd $(FRONTEND_DIR) && npm install
+	cd $(FRONTEND_DIR) && npm ci --no-audit --no-fund
 
 frontend-build:
 	cd $(FRONTEND_DIR) && npm run build

@@ -20,6 +20,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddDagilePersistence(builder.Configuration);
 builder.Services.AddScoped<AgendaCalendarService>();
+builder.Services.AddDagileHealthChecks();
 
 var app = builder.Build();
 
@@ -33,7 +34,7 @@ app.UseCors("frontend");
 app.UseExceptionHandler(new ExceptionHandlerOptions { StatusCodeSelector = ApiErrors.StatusCode });
 app.UseStatusCodePages();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapDagileHealthChecks();
 app.MapAgendaEndpoints();
 
 app.Run();

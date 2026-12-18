@@ -14,15 +14,16 @@ public sealed class InMemoryAgendaTagRepository : IAgendaTagRepository
         this.store = store;
     }
 
-    public Task<IReadOnlyList<AgendaTag>> GetAllAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<AgendaTagDto>> GetAllAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         var result = store.Tags.Values
             .OrderBy(tag => tag.Name)
+            .Select(AgendaCalendarService.ToTagDto)
             .ToList();
 
-        return Task.FromResult<IReadOnlyList<AgendaTag>>(result);
+        return Task.FromResult<IReadOnlyList<AgendaTagDto>>(result);
     }
 
     public Task<IReadOnlyList<AgendaTag>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)

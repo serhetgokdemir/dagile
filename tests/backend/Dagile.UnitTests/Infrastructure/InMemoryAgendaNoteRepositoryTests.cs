@@ -31,7 +31,7 @@ public class InMemoryAgendaNoteRepositoryTests
 
         var notes = await repository.GetByRangeAsync(Day, Day, default);
 
-        Assert.Equal(new[] { earlier.Id, later.Id }, notes.Select(note => note.Id));
+        Assert.Equal(new[] { earlier.Id, later.Id }, notes.Select(row => row.Summary.Id));
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class InMemoryAgendaNoteRepositoryTests
 
         var notes = await repository.GetByRangeAsync(Day, Day, default);
 
-        Assert.Equal(new[] { "B2", "A", "C", "D" }, notes.Select(note => note.Title));
+        Assert.Equal(new[] { "B2", "A", "C", "D" }, notes.Select(row => row.Summary.Title));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class InMemoryAgendaNoteRepositoryTests
         Assert.False(await repository.ReorderAsync(Day, [a.Id, c.Id], default));
 
         var notes = await repository.GetByRangeAsync(Day, Day.AddDays(1), default);
-        Assert.Equal(new[] { b.Id, a.Id, c.Id }, notes.Select(note => note.Id));
+        Assert.Equal(new[] { b.Id, a.Id, c.Id }, notes.Select(row => row.Summary.Id));
         Assert.Equal(0, c.SortOrder);
     }
 }

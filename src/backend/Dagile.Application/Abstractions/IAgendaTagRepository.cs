@@ -5,7 +5,7 @@ namespace Dagile.Application.Abstractions;
 
 public interface IAgendaTagRepository
 {
-    Task<IReadOnlyList<AgendaTag>> GetAllAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<AgendaTagDto>> GetAllAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AgendaTag>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 

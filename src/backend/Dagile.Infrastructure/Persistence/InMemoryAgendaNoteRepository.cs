@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Dagile.Application.Abstractions;
+using Dagile.Application.Models;
+using Dagile.Application.Services;
 using Dagile.Domain;
 
 namespace Dagile.Infrastructure.Persistence;
@@ -13,7 +15,7 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
         this.store = store;
     }
 
-    public Task<IReadOnlyList<AgendaNote>> GetByRangeAsync(DateOnly startInclusive, DateOnly endInclusive, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<DatedNoteSummary>> GetByRangeAsync(DateOnly startInclusive, DateOnly endInclusive, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -24,18 +26,18 @@ public sealed class InMemoryAgendaNoteRepository : IAgendaNoteRepository
             .ThenBy(note => note.SortOrder)
             .ThenBy(note => note.CreatedAt)
             .ThenBy(note => note.Id)
-            .Select(note => note)
+            .Select(note => new DatedNoteSummary(note.NoteDate, AgendaCalendarService.ToSummary(note)))
             .ToList();
 
-        return Task.FromResult<IReadOnlyList<AgendaNote>>(result);
+        return Task.FromResult<IReadOnlyList<DatedNoteSummary>>(result);
     }
 
-    public Task<AgendaNote?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    public Task<AgendaNoteDetailsDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         store.Notes.TryGetValue(id, out var note);
-        return Task.FromResult(note);
+        return Task.FromResult(note is null ? null : AgendaCalendarService.ToDetails(note));
     }
 
     public Task<bool> TryAddAsync(AgendaNote note, CancellationToken cancellationToken)
