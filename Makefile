@@ -6,6 +6,7 @@ BACKEND_TEST_PROJECT := $(ROOT_DIR)tests/backend/Dagile.UnitTests/Dagile.UnitTes
 FRONTEND_DIR := $(ROOT_DIR)src/frontend
 
 .PHONY: setup restore build backend-build frontend-install frontend-build test backend-test frontend-test integration-test docker-up docker-standalone docker-down docker-logs clean
+.PHONY: install install-local update refresh-launcher uninstall desktop-test
 
 setup: restore frontend-install postgres-bootstrap build
 
@@ -49,6 +50,18 @@ docker-down:
 
 docker-logs:
 	docker compose logs -f
+
+install:
+	/bin/bash scripts/macos/desktop.sh install standalone
+
+install-local:
+	/bin/bash scripts/macos/desktop.sh install local
+
+update refresh-launcher uninstall:
+	/bin/bash scripts/macos/desktop.sh $@
+
+desktop-test:
+	/bin/bash tests/macos/desktop.sh
 
 clean:
 	dotnet clean $(BACKEND_PROJECT)

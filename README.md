@@ -2,7 +2,7 @@
 
 Dagile, toplantı notlarını, sprint planlarını ve hatırlatmaları aylık takvimde tutabileceğin bir ajanda. Notlarını Markdown ile yazabilir, etiketleyebilir ve tüm takvimde arayabilirsin.
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Kullanım](#kullanım) · [Yerel geliştirme](#yerel-geliştirme) · [Testler](#testler) · [API](#api)
+[Hızlı başlangıç](#hızlı-başlangıç) · [macOS masaüstü](#macos-masaüstü) · [Kullanım](#kullanım) · [Yerel geliştirme](#yerel-geliştirme) · [Testler](#testler) · [API](#api)
 
 ![Aralık ayı takviminde günlük notlar ve bugünün vurgusu](repo-assets/mainmenu.png)
 
@@ -31,6 +31,41 @@ make docker-standalone
 - Docker modunu değiştirmeden önce `make docker-down` çalıştır. Bu komut kalıcı verileri korur.
 - Günlükleri `make docker-logs` ile izle. Web portunu değiştirmek için örneğin `DAGILE_PORT=8081 make docker-standalone` kullan.
 - Web arayüzü yalnızca `127.0.0.1` üzerinde yayımlanır. Nginx, `/api` ve `/health` isteklerini Docker ağı üzerinden API’ye iletir.
+
+## macOS masaüstü
+
+Dagile’ı masaüstünden başlatıp varsayılan tarayıcında kullanabilirsin. İlk kurulum için Docker Desktop’ın ilk açılışını tamamla. Git ve Make için gerekirse `xcode-select --install` ile Apple’ın komut satırı araçlarını kur. Node.js ve .NET SDK Docker içinde çalışır.
+
+Repoyu daha önce indirdiysen doğrudan proje klasörüne geç. İlk kez indiriyorsan şu komutları kullan.
+
+```bash
+git clone https://github.com/serhetgokdemir/dagile.git
+cd dagile
+```
+
+**Bir kurulum komutu seç.** Kurulum imajları derler, servisleri başlatır ve hazır olduklarında masaüstüne `Dagile.app` ekler.
+
+| Komut | Ne zaman kullanılır? |
+| --- | --- |
+| `make install` | Yeni bir ajanda için veya `make docker-standalone` ile tuttuğun notlara erişmek için. PostgreSQL’i Docker yönetir. |
+| `make install-local` | `./scripts/start.sh` veya `make docker-up` ile kullandığın yerel notlara erişmek için. Bilgisayarındaki PostgreSQL’in çalışması ve bağlantı ayarlarının doğru olması gerekir. |
+
+Mod değiştireceksen önce `make docker-down` çalıştır, ardından istediğin kurulum komutunu kullan. Bu işlem notları taşımaz. Özel port veya veritabanı bilgilerini kurulumdan önce [`.env` dosyana](#yapılandırma) yaz. Finder terminal oturumundaki geçici değişkenleri kullanmaz.
+
+### Günlük kullanım
+
+1. **Dagile** simgesine çift tıkla. İlk açılışta macOS masaüstüne erişim izni isteyebilir. İstersen simgeyi Dock’a da sürükleyebilirsin.
+2. Servisler kapalıysa başlatıcı gerekirse Docker Desktop’ı açar ve Dagile’ı yeniden derlemeden çalıştırır. Arayüz ile API hazır olduğunda tarayıcın açılır.
+3. Dagile zaten çalışıyorsa **Ajandayı Aç**, **Servisleri Durdur** veya **Vazgeç** seçeneklerinden birini seç. Kurulum servisleri başlattığı için ilk çift tıklamada da bu menüyü görebilirsin.
+
+Sekmeyi kapattığında servisler çalışmaya devam eder. Durdurmak için önce değişikliklerini kaydet, ardından simgeye tekrar çift tıkla ve **Servisleri Durdur** seçeneğini kullan. Docker Desktop ve bilgisayarındaki PostgreSQL açık kalır.
+
+### Güncelleme ve kaldırma
+
+- Yalnızca masaüstü kısayolunu yenilemek için `make refresh-launcher` çalıştır. Bu komut mevcut veritabanı seçimini korur ve Docker servislerine dokunmaz.
+- Güncellemek için proje klasöründe `git pull` ardından `make update` çalıştır. Bu komut seçtiğin veritabanı modunu korur, imajları yeniden derler ve kısayolu yeniler. İmajlar silindiyse de `make update` kullanabilirsin.
+- Kısayolu kaldırmak için `make uninstall` çalıştır. Bu komut yalnızca bu repoya bağlı masaüstü uygulamasını siler. Servisleri de durdurmak istiyorsan önce menüden durdur. Notlar ve proje dosyaları korunur.
+- Başlatıcı repo klasöründeki betiği çalıştırır. Klasörü taşıyacaksan önce kısayolu kaldır ve ardından yeni konumda aynı kurulum komutunu çalıştır. Docker’daki notlara erişmek için Compose proje adını koru. Varsayılan olarak bu ad klasör adından gelir.
 
 ## Kullanım
 
@@ -114,7 +149,8 @@ Yerel bağlantı ayarlarını değiştirirsen hazırlık betiği ile API’nin a
 | `make backend-test` | xUnit ile .NET birim testleri |
 | `make test` | Ön yüz ve .NET birim testleri |
 | `make integration-test` | Gerçek API ve geçici PostgreSQL ile entegrasyon testleri |
-| `make test integration-test` | Tüm testler |
+| `make test integration-test` | Ön yüz ve backend testlerinin tamamı |
+| `make desktop-test` | macOS’ta geçici bir masaüstünde gerçek uygulama derleme ve imzalama, sahte Docker ve HTTP yanıtlarıyla başlatıcı testleri |
 
 Entegrasyon testleri için Unix soketleri ve `PATH` içinde `initdb` ile `pg_ctl` gerekir. Testleri normal kullanıcıyla çalıştır. Testler kendi geçici veritabanlarını kurar ve bitince temizler. macOS Homebrew kurulumunda `postmaster` başlatılamazsa `LC_ALL=C make integration-test` komutunu dene. `dotnet test Dagile.slnx` her iki .NET test projesini de çalıştırır.
 
