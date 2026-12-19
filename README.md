@@ -29,6 +29,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - Markdown tabanlı not oluşturma, düzenleme, canlı önizleme, detay modalı ve silme
 - **Ara ve Filtrele** ile tüm notlarda metin, tarih aralığı ve çoklu etiket araması (`Ctrl + K` veya `⌘ + K`)
 - Hızlı tarih filtreleri, eşleşme vurguları, sonuçlardan doğrudan not düzenleme ve **Takvimde göster** ile ilgili güne geçiş
+- **Ayarlar → Tema** üzerinden canlı önizlemeli altı vurgu rengi ve tarayıcıda saklanan tema tercihi
 - Etiket yönetimi (8 renk paleti, toplu kaydetme) ve notlara çoklu etiket bağlama
 - Aynı sekmede not taslağı kurtarma, kayıt sırasında editör kilidi ve kaydedilmemiş değişiklikler için çıkış onayı
 - Tekrarlanan kayıt isteklerinde mükerrer notları ve eşzamanlı düzenlemelerde eski sürümle yazmayı önleme

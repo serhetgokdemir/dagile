@@ -46,7 +46,7 @@
   border: 1px solid rgba(17, 17, 17, 0.12);
   border-left: 4px solid var(--accent);
   border-radius: 16px;
-  background: rgba(230, 245, 234, 0.55);
+  background: var(--accent-soft);
   color: var(--black);
   padding: 10px 14px;
   font-weight: 600;
@@ -170,8 +170,8 @@
 }
 
 .note-list-item.active {
-  border-color: rgba(20, 120, 50, 0.28);
-  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
+  border-color: var(--accent-border);
+  box-shadow: 0 10px 24px var(--accent-shadow);
 }
 
 .note-list-item[draggable="true"] {
@@ -184,11 +184,11 @@
 }
 
 .note-list-item[data-drop="before"] {
-  box-shadow: inset 0 3px #16743a;
+  box-shadow: inset 0 3px var(--accent);
 }
 
 .note-list-item[data-drop="after"] {
-  box-shadow: inset 0 -3px #16743a;
+  box-shadow: inset 0 -3px var(--accent);
 }
 
 .note-list-item[draggable="true"] strong::after {

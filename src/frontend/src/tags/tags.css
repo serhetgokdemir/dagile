@@ -52,8 +52,8 @@
 }
 
 .tag-picker-option.active {
-  border-color: rgba(20, 120, 50, 0.28);
-  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
+  border-color: var(--accent-border);
+  box-shadow: 0 10px 24px var(--accent-shadow);
 }
 
 .tag-manager-row {

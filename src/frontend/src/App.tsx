@@ -5,14 +5,20 @@ import { ErrorNotice } from './ErrorNotice';
 import { DayDialog } from './dayNotes/DayDialog';
 import { SearchDialog } from './search/SearchDialog';
 import { SearchIcon } from './search/SearchIcon';
+import { SettingsDialog } from './settings/SettingsDialog';
+import { SettingsIcon } from './settings/SettingsIcon';
+import { useTheme } from './settings/useTheme';
 import { TagManager } from './tags/TagManager';
 import { useTags } from './tags/useTags';
 
 export default function App() {
+  const theme = useTheme();
   const catalog = useTags();
   const calendar = useCalendar();
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
 
@@ -34,7 +40,7 @@ export default function App() {
 
   return (
     <>
-      <main className="app-shell" inert={!!calendar.selectedDay || isTagManagerOpen || searchOpen}>
+      <main className="app-shell" inert={!!calendar.selectedDay || isTagManagerOpen || searchOpen || settingsOpen}>
         <section className="hero">
           <div className="hero-header-row">
             <div className="hero-copy-block">
@@ -46,13 +52,19 @@ export default function App() {
 
             <div className="hero-actions">
               <button ref={searchButton} className="ghost-button hero-action-button search-trigger" type="button"
-                aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={() => setSearchOpen(true)}>
+                aria-label="Ara ve Filtrele" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={() => setSearchOpen(true)}>
                 <SearchIcon />
-                Ara ve Filtrele
+                <span className="search-label-full">Ara ve Filtrele</span>
+                <span className="search-label-short">Ara</span>
                 <kbd aria-hidden="true">{/Mac/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
               </button>
               <button className="ghost-button hero-action-button" type="button" onClick={() => setIsTagManagerOpen(true)} disabled={catalog.tagsLoading || Boolean(catalog.tagsError)}>
                 Etiketleri Düzenle
+              </button>
+              <button ref={settingsButton} className="ghost-button hero-action-button settings-trigger" type="button"
+                aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+                <SettingsIcon />
+                Ayarlar
               </button>
             </div>
           </div>
@@ -81,6 +93,13 @@ export default function App() {
             setSearchOpen(false);
             calendar.showDate(date);
           }} />
+      )}
+
+      {settingsOpen && (
+        <SettingsDialog {...theme} onClose={() => {
+          setSettingsOpen(false);
+          requestAnimationFrame(() => settingsButton.current?.focus());
+        }} />
       )}
 
       {isTagManagerOpen && (

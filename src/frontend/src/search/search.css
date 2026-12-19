@@ -72,7 +72,7 @@
   width: 1.65rem;
   height: 1.65rem;
   color: var(--black);
-  background: #f1f2f1;
+  background: var(--accent-hover);
 }
 
 .search-filter-row {
@@ -256,7 +256,7 @@
 
 .search-item:hover,
 .search-tag-options label:hover {
-  background: #f6f8f6;
+  background: var(--accent-hover);
 }
 
 .search-item[aria-pressed="true"] {

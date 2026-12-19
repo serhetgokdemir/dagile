@@ -89,9 +89,9 @@
   top: 50%;
   height: 2.875rem;
   transform: translateY(-50%);
-  border-top: 1px solid rgba(20, 120, 50, 0.18);
-  border-bottom: 1px solid rgba(20, 120, 50, 0.18);
-  background: rgba(230, 245, 234, 0.18);
+  border-top: 1px solid var(--accent-border-light);
+  border-bottom: 1px solid var(--accent-border-light);
+  background: var(--accent-hover);
   border-radius: 16px;
   pointer-events: none;
   z-index: 0;
@@ -112,9 +112,9 @@
 }
 
 .month-picker-option.active {
-  border-color: rgba(20, 120, 50, 0.26);
+  border-color: var(--accent-border);
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 10px 24px rgba(20, 120, 50, 0.08);
+  box-shadow: 0 10px 24px var(--accent-shadow);
   transform: scale(1.02);
 }
 

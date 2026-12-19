@@ -85,13 +85,13 @@
 }
 
 .icon-button.danger {
-  border-color: rgba(22, 100, 40, 0.18);
-  background: rgba(230, 245, 234, 0.9);
+  border-color: var(--accent-border-light);
+  background: var(--accent-soft);
 }
 
 .icon-button.danger:hover {
-  border-color: rgba(22, 100, 40, 0.28);
-  background: rgba(230, 245, 234, 1);
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 8%, var(--accent-soft));
 }
 
 .icon-button:disabled {

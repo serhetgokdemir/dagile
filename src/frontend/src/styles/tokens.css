@@ -4,9 +4,11 @@
   font-family: 'Inter', sans-serif;
   background: white;
   color: #111111;
-  --accent: #145c29;
-  --accent-strong: #16682f;
-  --accent-soft: #e6f7ea;
+  /* useTheme supplies --accent and --accent-soft before the first paint. */
+  --accent-border: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-border-light: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-shadow: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-hover: color-mix(in srgb, var(--accent-soft) 45%, white);
   --black: #111111;
   --gray: #6e6e6e;
   --surface: rgba(255, 255, 255, 0.84);

@@ -122,7 +122,7 @@
 .day-card:hover,
 .day-card.selected {
   transform: translateY(-2px);
-  border-color: rgba(20, 120, 50, 0.28);
+  border-color: var(--accent-border);
   box-shadow: 0 14px 34px rgba(17, 17, 17, 0.1);
 }
 
@@ -187,8 +187,8 @@
 }
 
 .note-chip {
-  border: 1px solid rgba(20, 120, 50, 0.18);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(230, 245, 234, 0.8));
+  border: 1px solid var(--accent-border-light);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), var(--accent-soft));
   color: var(--black);
   border-radius: 8px;
   text-align: left;

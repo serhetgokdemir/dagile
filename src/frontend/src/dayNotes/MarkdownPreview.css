@@ -84,12 +84,12 @@
 }
 
 .markdown-rendered a {
-  color: #146639;
+  color: var(--accent);
   text-decoration: underline;
 }
 
 .markdown-rendered blockquote {
-  border-left: 3px solid rgba(20, 120, 50, 0.28);
+  border-left: 3px solid var(--accent-border);
   padding-left: 12px;
   color: var(--gray);
 }
