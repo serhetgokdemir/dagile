@@ -6,3 +6,9 @@ vite.config.js
 vite.config.d.ts
 .DS_Store
 npm-debug.log*
+**/.env
+**/.env.*
+**/*.log
+coverage/
+.vite/
+.vite-temp/

@@ -3,3 +3,9 @@
 *.user
 *.suo
 .DS_Store
+**/.env
+**/.env.*
+**/appsettings.[Ll]ocal.json
+**/appsettings.*.[Ll]ocal.json
+**/*.log
+**/TestResults/
