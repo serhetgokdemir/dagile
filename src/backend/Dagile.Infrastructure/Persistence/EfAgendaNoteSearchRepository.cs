@@ -10,7 +10,8 @@ public sealed class EfAgendaNoteSearchRepository(DagileDbContext context) : IAge
     public async Task<(IReadOnlyList<DatedNoteSummary> Items, int TotalCount)> SearchAsync(
         AgendaNoteSearchQuery query, CancellationToken cancellationToken)
     {
-        var notes = context.AgendaNotes.AsNoTracking().FilterDatesAndTags(query);
+        var source = context.AgendaNotes.AsNoTracking();
+        var notes = source.FilterDatesAndTags(query);
         if (query.Text.Length > 0)
         {
             var literal = NoteSearchFilters.NormalizeText(query.Text)
@@ -30,7 +31,7 @@ public sealed class EfAgendaNoteSearchRepository(DagileDbContext context) : IAge
         var count = await notes.CountAsync(cancellationToken);
         IReadOnlyList<DatedNoteSummary> items = query.Offset >= count
             ? []
-            : await notes.SearchPage(query).ReadSummariesAsync(cancellationToken);
+            : await notes.SearchPage(query).ReadSummariesAsync(cancellationToken, query.Text, source);
         await transaction.CommitAsync(cancellationToken);
         return (items, count);
     }

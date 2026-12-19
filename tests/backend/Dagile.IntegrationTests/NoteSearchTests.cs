@@ -47,7 +47,7 @@ public class NoteSearchTests(TemporaryPostgres postgres) : IClassFixture<Tempora
         Assert.Equal(2, result.TotalCount);
         Assert.Equal(new[] { last, first }, result.Items.Select(n => n.Id));
         Assert.Equal(Day.AddDays(1), result.Items[0].Date);
-        Assert.Equal(new string('x', 96) + "...", result.Items[0].ContentPreview);
+        Assert.Equal("..." + new string('x', 85) + " **sprint**", result.Items[0].ContentPreview);
         Assert.Equal(3, result.Items[1].Tags.Count);
         Assert.Contains(result.Items[1].Tags, t => t.Id == other);
         Assert.Equal(2, (await Search(client, "?from=2026-12-17")).TotalCount);
@@ -62,6 +62,24 @@ public class NoteSearchTests(TemporaryPostgres postgres) : IClassFixture<Tempora
         Assert.Equal(first, item.GetProperty("id").GetGuid());
         Assert.False(item.TryGetProperty("content", out _));
         Assert.False(item.TryGetProperty("version", out _));
+    }
+
+    [Fact]
+    public async Task SnippetsKeepUnicodeMatchesOnTheRequestedPageAndLeaveDailyPreviewsIntact()
+    {
+        await using var api = await TestApi.StartAsync(database);
+        var client = api.Client;
+        var emoji = "👩‍💻";
+        var prefix = string.Concat(Enumerable.Repeat(emoji, 200));
+        await Add(client, 1, "First", "İŞ");
+        var target = await Add(client, 0, "Second", prefix + "I\u0307Ş" + prefix);
+        var page = await Search(client, "?q=" + Uri.EscapeDataString("ış") + "&pageSize=1&page=2");
+        var item = Assert.Single(page.Items);
+        Assert.Equal(target, item.Id);
+        var side = string.Concat(Enumerable.Repeat(emoji, 47));
+        Assert.Equal("..." + side + "İŞ" + side + "...", item.ContentPreview);
+        var daily = await client.GetFromJsonAsync<AgendaNoteSummaryDto[]>("/api/dates/2026-12-16/notes");
+        Assert.Equal(string.Concat(Enumerable.Repeat(emoji, 96)) + "...", Assert.Single(daily!).ContentPreview);
     }
 
     [Fact]
@@ -153,6 +171,25 @@ public class NoteSearchTests(TemporaryPostgres postgres) : IClassFixture<Tempora
             var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
             Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("detail").GetString()));
         }
+    }
+
+    [Fact]
+    public async Task LoadsLateMatchesInOneBatchWithoutRepeatingTheSearch()
+    {
+        await using var api = await TestApi.StartAsync(database);
+        var content = new string('x', 1500) + "Hedef" + new string('y', 300);
+        await Add(api.Client, 0, "A", content);
+        await Add(api.Client, 1, "B", content);
+        var sql = new List<string>();
+        var options = new DbContextOptionsBuilder<DagileDbContext>().UseNpgsql(database)
+            .LogTo(sql.Add, [RelationalEventId.CommandExecuted]).Options;
+        await using var db = new DagileDbContext(options);
+        var search = new EfAgendaNoteSearchRepository(db);
+        var result = await search.SearchAsync(new AgendaNoteSearchQuery("hedef", null, null, [], false, 0, 25), default);
+        Assert.Equal(2, result.Items.Count);
+        Assert.All(result.Items, item => Assert.Contains("Hedef", item.Summary.ContentPreview));
+        Assert.Equal(3, sql.Count);
+        Assert.DoesNotContain("ILIKE", sql[2]);
     }
 
     [Fact]

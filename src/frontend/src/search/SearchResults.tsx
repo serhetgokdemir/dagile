@@ -30,7 +30,7 @@ export function SearchResults({ result, query, selectedId, onSelect, update, err
       {result && (result.items.length ? (
         <div className="search-list">
           {result.items.map(note => (
-            <SearchResultItem key={note.id} note={note} selected={selectedId === note.id} onSelect={onSelect} />
+            <SearchResultItem key={note.id} note={note} query={query.q} selected={selectedId === note.id} onSelect={onSelect} />
           ))}
         </div>
       ) : (

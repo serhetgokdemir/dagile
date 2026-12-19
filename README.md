@@ -28,6 +28,7 @@ Kurumsal ekipler için agile ajandası uygulaması.
 - Gün kartları, sığma ölçümü, gün içi not listesi ve sürükle-bırak / `Alt + ↑ / ↓` sıralama
 - Markdown tabanlı not oluşturma, düzenleme, canlı önizleme, detay modalı ve silme
 - **Ara ve Filtrele** ile tüm notlarda metin, tarih aralığı ve çoklu etiket araması (`Ctrl + K` veya `⌘ + K`)
+- Hızlı tarih filtreleri, eşleşme vurguları, sonuçlardan doğrudan not düzenleme ve **Takvimde göster** ile ilgili güne geçiş
 - Etiket yönetimi (8 renk paleti, toplu kaydetme) ve notlara çoklu etiket bağlama
 - Aynı sekmede not taslağı kurtarma, kayıt sırasında editör kilidi ve kaydedilmemiş değişiklikler için çıkış onayı
 - Tekrarlanan kayıt isteklerinde mükerrer notları ve eşzamanlı düzenlemelerde eski sürümle yazmayı önleme
@@ -127,7 +128,7 @@ GET /api/notes/search?q=sprint&from=2026-12-01&to=2026-12-31&page=1&pageSize=25&
 
 Başlıkta ve Markdown içeriğinde büyük/küçük harf duyarsız arama yapılır. Tarih sınırları dahildir ve ayrı ayrı kullanılabilir. Birden fazla etiket için `tagIds` parametresini her GUID için tekrarla. Seçilen etiketlerden en az biri eşleşmelidir. Metin, tarih ve etiket filtreleri birlikte uygulanır.
 
-Parametresiz istek ajanda tarihine göre en yeni 25 notu getirir. En eski notlar için `sort=oldest` kullan. `pageSize` 1–100 arasında olabilir. Yanıttaki `items` tarihli özetleri, `totalCount` tüm eşleşmelerin sayısını, `page` ve `pageSize` sayfa bilgilerini taşır. Arama penceresi seçilen notun tam içeriğini `GET /api/notes/{id}` ile yükler.
+Parametresiz istek ajanda tarihine göre en yeni 25 notu getirir. En eski notlar için `sort=oldest` kullan. `pageSize` 1–100 arasında olabilir. Yanıttaki `items` tarihli özetleri, `totalCount` tüm eşleşmelerin sayısını, `page` ve `pageSize` sayfa bilgilerini taşır. Aranan metin başlıkta veya ilk 96 metin öğesinde yoksa `contentPreview` ilk eşleşmenin çevresini gösterir. Arama penceresi seçilen notun tam içeriğini `GET /api/notes/{id}` ile yükler.
 
 ## Testler
 

@@ -1,6 +1,8 @@
+import { memo } from 'react';
+import { highlightMarkdown } from '../highlight';
 import ReactMarkdown from 'react-markdown';
 
-export function MarkdownPreview({ content }: { content: string }) {
+export const MarkdownPreview = memo(function MarkdownPreview({ content, query }: { content: string; query?: string }) {
   const safeContent = content.trim();
 
   if (!safeContent) {
@@ -9,7 +11,7 @@ export function MarkdownPreview({ content }: { content: string }) {
 
   return (
     <div className="markdown-rendered">
-      <ReactMarkdown>{safeContent}</ReactMarkdown>
+      <ReactMarkdown rehypePlugins={query ? [[highlightMarkdown, query]] : []}>{safeContent}</ReactMarkdown>
     </div>
   );
-}
+});

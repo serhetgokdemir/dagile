@@ -1,48 +1,26 @@
 import { firstYear, lastYear, withinCalendar } from './calendarRange';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ErrorNotice } from '../ErrorNotice';
 import { DayNotePreviews } from './DayNotePreviews';
 import { MonthPicker } from './MonthPicker';
+import { useToday } from './useToday';
 import type { useCalendar } from './useCalendar';
 
 type Props = ReturnType<typeof useCalendar>['panel'];
 
-function localDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function useToday() {
-  const [today, setToday] = useState(() => localDate(new Date()));
-
-  useEffect(() => {
-    let timer: number;
-    function refresh() {
-      window.clearTimeout(timer);
-      const now = new Date();
-      setToday(localDate(now));
-      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
-    }
-
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, []);
-
-  return today;
-}
-
 export function CalendarPanel({
   year, month, calendar, loadingCalendar, calendarError, retryCalendar,
-  goToPreviousMonth, goToToday, goToNextMonth, selectMonth, selectedDay, openDay
+  goToPreviousMonth, goToToday, goToNextMonth, selectMonth, selectedDay, openDay, focusDate
 }: Props) {
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const today = useToday();
+  const target = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!loadingCalendar && calendar?.year === year && calendar.month === month) {
+      target.current?.focus();
+    }
+  }, [focusDate, loadingCalendar, calendar, year, month]);
   const dayColumns = calendar?.weekdayNames ?? ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
   const weeks = calendar?.weeks ?? [];
 
@@ -107,6 +85,7 @@ export function CalendarPanel({
                 <article
                   className={`day-card ${day.isCurrentMonth ? 'current' : 'muted'} ${selectedDay?.date === day.date ? 'selected' : ''}`}
                   key={`${weekIndex}-${day.date}`}
+                  ref={focusDate === day.date ? target : undefined}
                   aria-current={day.date === today ? 'date' : undefined}
                   aria-label={`${day.date} ${day.dayName}, ${day.notes.length} not`}
                   onClick={() => openDay(day)}

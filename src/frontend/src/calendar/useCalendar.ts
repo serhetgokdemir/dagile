@@ -13,7 +13,9 @@ function initialMonthState() {
 }
 
 export function useCalendar() {
-  const [{ year, month }, setMonthCursor] = useState(initialMonthState);
+  const [{ year, month, focusDate }, setMonthCursor] = useState<{
+    year: number; month: number; focusDate?: string;
+  }>(initialMonthState);
   const [retry, setRetry] = useState(0);
   const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
   const [loadingCalendar, setLoadingCalendar] = useState(true);
@@ -56,7 +58,7 @@ export function useCalendar() {
 
   function goToPreviousMonth() {
     setMonthCursor(current => {
-      if (current.month > 1) return { ...current, month: current.month - 1 };
+      if (current.month > 1) return { year: current.year, month: current.month - 1 };
       return current.year === firstYear ? current : { year: current.year - 1, month: 12 };
     });
   }
@@ -67,7 +69,7 @@ export function useCalendar() {
 
   function goToNextMonth() {
     setMonthCursor(current => {
-      if (current.month < 12) return { ...current, month: current.month + 1 };
+      if (current.month < 12) return { year: current.year, month: current.month + 1 };
       return current.year === lastYear ? current : { year: current.year + 1, month: 1 };
     });
   }
@@ -97,12 +99,17 @@ export function useCalendar() {
 
   return {
     panel: {
-      year, month, calendar, loadingCalendar, calendarError: selectedDay ? null : calendarError,
+      year, month, focusDate, calendar, loadingCalendar, calendarError: selectedDay ? null : calendarError,
       retryCalendar: () => setRetry(value => value + 1),
       goToPreviousMonth, goToToday, goToNextMonth, selectMonth: setMonthCursor,
       selectedDay, openDay: setSelectedDay
     },
     selectedDay, closeDay: () => setSelectedDay(null),
+    showDate(date: string) {
+      const [year, month] = date.split('-').map(Number);
+      setMonthCursor({ year, month, focusDate: date });
+      setRetry(value => value + 1);
+    },
     updateDayNotes, refreshCalendar
   };
 }

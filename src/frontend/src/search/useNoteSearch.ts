@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { searchNotes, type NoteSearchQuery, type NoteSearchResult } from '../api';
 import { firstYear, lastYear } from '../calendar/calendarRange';
 import { readError } from '../http';
@@ -22,6 +22,7 @@ export function useNoteSearch() {
   const [result, setResult] = useState<NoteSearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const settledText = useDebounce(query.q, 300);
   const pending = !!query.q && query.q !== settledText;
   const invalid = dateError(query);
@@ -37,22 +38,36 @@ export function useNoteSearch() {
         setQuery({ ...query, page: last });
         return;
       }
+      setSelectedId(id => data.items.some(item => item.id === id) ? id : null);
       setResult(data);
     }, failure => {
-      if (!signal.aborted) setError(readError(failure, 'Notlar aranamadı.'));
+      if (signal.aborted) return;
+      setSelectedId(null);
+      setError(readError(failure, 'Notlar aranamadı.'));
     });
     return () => controller.abort();
   }, [query, pending, invalid]);
 
+  const select = useCallback((id: string | null) => {
+    setSaved(false);
+    setSelectedId(id);
+  }, []);
+
   function update(patch: Partial<NoteSearchQuery>) {
-    setSelectedId(null);
+    select(null);
     setError(null);
     setResult(null);
     setQuery(current => ({ ...current, page: 1, ...patch }));
   }
 
   return {
-    query, result, invalid, error, selectedId, setSelectedId, update,
+    query, result, invalid, error, selectedId, setSelectedId: select, update, saved,
+    refreshAfterSave() {
+      setSaved(true);
+      setResult(null);
+      setError(null);
+      setQuery(current => ({ ...current }));
+    },
     clear: () => update(initialQuery),
     retry: () => update({ page: query.page })
   };

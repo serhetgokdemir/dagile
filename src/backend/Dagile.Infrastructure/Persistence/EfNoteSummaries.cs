@@ -8,8 +8,10 @@ namespace Dagile.Infrastructure.Persistence;
 internal static class EfNoteSummaries
 {
     public static async Task<IReadOnlyList<DatedNoteSummary>> ReadSummariesAsync(
-        this IQueryable<AgendaNote> range, CancellationToken cancellationToken)
+        this IQueryable<AgendaNote> range, CancellationToken cancellationToken,
+        string searchText = "", IQueryable<AgendaNote>? searchSource = null)
     {
+        var term = NoteSearchFilters.NormalizeText(searchText);
         const int prefixLength = 4 * AgendaCalendarService.PreviewLength;
 
         IQueryable<SummaryRow> Project(IQueryable<AgendaNote> notes, bool limitContent) =>
@@ -25,9 +27,9 @@ internal static class EfNoteSummaries
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
-            var preview = AgendaCalendarService.CreatePreview(row.Content, out var truncated);
-            // PostgreSQL counts code points. Even 384 can represent fewer than 97 graphemes.
-            if (!truncated && row.Content.Length >= prefixLength)
+            // PostgreSQL counts code points. A prefix may lack complete graphemes or the match.
+            var preview = SearchPreview.Create(row.Content, row.Title, term, row.Content.Length >= prefixLength);
+            if (preview is null)
                 (incomplete ??= new())[row.Id] = i;
             else
                 summaries[i] = row.ToSummary(preview);
@@ -37,9 +39,11 @@ internal static class EfNoteSummaries
 
         // Fetch exceptional rows in one batch. Omit any notes deleted between the two reads.
         var ids = incomplete.Keys.ToList();
-        var fullRows = await Project(range.Where(n => ids.Contains(n.Id)), false).ToListAsync(cancellationToken);
+        // Search runs in repeatable read. Look up only the page IDs without repeating ILIKE or sorting.
+        var source = searchSource ?? range;
+        var fullRows = await Project(source.Where(n => ids.Contains(n.Id)), false).ToListAsync(cancellationToken);
         foreach (var row in fullRows)
-            summaries[incomplete[row.Id]] = row.ToSummary(AgendaCalendarService.CreatePreview(row.Content, out _));
+            summaries[incomplete[row.Id]] = row.ToSummary(SearchPreview.Create(row.Content, row.Title, term)!);
 
         return summaries.OfType<DatedNoteSummary>().ToList();
     }

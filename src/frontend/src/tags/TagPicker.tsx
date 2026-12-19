@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AgendaTag } from '../api';
 
@@ -11,6 +11,16 @@ type Props = {
 
 export function TagPicker({ tags, selectedTagIds, onApply, onClose }: Props) {
   const [selection, setSelection] = useState(selectedTagIds);
+
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      event.stopPropagation();
+      onClose();
+    }
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [onClose]);
 
   function commitTagPickerSelection() {
     onApply(Array.from(new Set([...selectedTagIds, ...selection])));

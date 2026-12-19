@@ -1,3 +1,4 @@
+import { highlight } from '../highlight';
 import { ErrorNotice } from '../ErrorNotice';
 import type { AgendaNoteDetails } from '../api';
 import { TagChips } from '../tags/TagChips';
@@ -8,33 +9,36 @@ import { MarkdownPreview } from './MarkdownPreview';
 type Props = {
   selectedNote: AgendaNoteDetails | null;
   busy: boolean;
+  query?: string;
+  onShowDate?: () => void;
   onEdit?: () => void;
   error?: string;
   onRetry?: () => void;
   onDelete?: () => void;
 };
 
-export function NoteDetails({ selectedNote, busy, onEdit, error, onRetry, onDelete }: Props) {
+export function NoteDetails({ selectedNote, busy, query, onShowDate, onEdit, error, onRetry, onDelete }: Props) {
   return (
     <section className="note-detail-pane">
       <div className="note-pane-header note-detail-header">
         <p className="modal-eyebrow">Detay</p>
-        {selectedNote && onEdit && onDelete && (
+        {selectedNote && onEdit && (
           <div className="note-detail-actions">
+            {onShowDate && <button className="ghost-button" type="button" onClick={onShowDate}>Takvimde göster</button>}
             <button className="ghost-button" type="button" onClick={onEdit} disabled={busy}>
               Düzenle
             </button>
-            <DeleteNoteButton onDelete={onDelete} disabled={busy} />
+            {onDelete && <DeleteNoteButton onDelete={onDelete} disabled={busy} />}
           </div>
         )}
       </div>
       {selectedNote ? (
         <article className="detail-card">
-          <h4>{selectedNote.title}</h4>
+          <h4>{highlight(selectedNote.title, query)}</h4>
           <p className="detail-meta">{formatDateLabel(selectedNote.date)}</p>
           <div className="detail-content-scroll">
             <div className="detail-content markdown-content">
-              <MarkdownPreview content={selectedNote.content} />
+              <MarkdownPreview content={selectedNote.content} query={query} />
             </div>
           </div>
 

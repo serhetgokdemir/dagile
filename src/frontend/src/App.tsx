@@ -75,7 +75,13 @@ export default function App() {
         />
       )}
 
-      {searchOpen && <SearchDialog catalog={catalog} onClose={closeSearch} />}
+      {searchOpen && (
+        <SearchDialog catalog={catalog} onClose={closeSearch} onSaved={calendar.panel.retryCalendar}
+          onShowDate={date => {
+            setSearchOpen(false);
+            calendar.showDate(date);
+          }} />
+      )}
 
       {isTagManagerOpen && (
         <TagManager

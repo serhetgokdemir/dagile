@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { SearchDialog } from '../../src/search/SearchDialog';
-import { date, details, summary, tag } from '../fixtures';
+import { datePresets } from '../../src/search/datePresets';
+import { date, day, details, summary, tag } from '../fixtures';
 
 function page(ids: string[], totalCount = ids.length, page = 1) {
   return Response.json({
@@ -16,9 +17,10 @@ function setup() {
   vi.stubGlobal('fetch', fetch);
   const onClose = vi.fn();
   const catalog = { tags: [tag('İş'), tag('Ev')], tagsError: null, tagsLoading: false, reloadTags: vi.fn() };
-  const view = render(<SearchDialog catalog={catalog} onClose={onClose} />);
+  const onSaved = vi.fn();
+  const view = render(<SearchDialog catalog={catalog} onClose={onClose} onSaved={onSaved} onShowDate={vi.fn()} />);
   const params = () => new URL(String(fetch.mock.lastCall![0]), 'http://localhost').searchParams;
-  return { fetch, params, onClose, ...view };
+  return { fetch, params, onClose, onSaved, ...view };
 }
 
 describe('SearchDialog', () => {
@@ -125,7 +127,7 @@ describe('SearchDialog', () => {
     await screen.findByRole('heading', { name: 'Tam başlık' });
     await act(async () => finish(Response.json(details('A'))));
     expect(screen.getByRole('heading', { name: 'Tam başlık' })).toBeTruthy();
-    expect(screen.queryByText('Düzenle')).toBeNull();
+    expect(screen.getByText('Düzenle')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Sonuçlara dön/ }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText('B').closest('button')));
     expect(screen.queryByText('Tam başlık')).toBeNull();
@@ -184,5 +186,141 @@ describe('SearchDialog', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it('computes inclusive local presets and toggles only dates', async () => {
+    const ranges = datePresets(new Date(2027, 0, 3, 0, 1));
+    expect(ranges).toContainEqual({ label: 'Bu hafta', from: '2026-12-28', to: '2027-01-03' });
+    expect(ranges).toContainEqual({ label: 'Son 7 gün', from: '2026-12-28', to: '2027-01-03' });
+    expect(datePresets(new Date(2024, 1, 1))).toContainEqual({ label: 'Bu ay', from: '2024-02-01', to: '2024-02-29' });
+    const { params } = setup();
+    await screen.findByText('Plan');
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'oldest' } });
+    const today = screen.getByRole('button', { name: 'Bugün' });
+    fireEvent.click(today);
+    await screen.findByText('Plan');
+    expect(params().get('from')).toBe(datePresets()[0].from);
+    expect(params().get('to')).toBe(params().get('from'));
+    fireEvent.click(today);
+    await screen.findByText('Plan');
+    expect(Object.fromEntries(params())).toEqual({ page: '1', pageSize: '25', sort: 'oldest' });
+  });
+
+  it('marks literal Turkish matches in summaries and Markdown without changing URLs', async () => {
+    const { fetch, container } = setup();
+    await screen.findByText('Plan');
+    const item = { ...summary('A'), date, title: 'İŞ.*', contentPreview: '... IŞ.* ...' };
+    fetch.mockResolvedValueOnce(Response.json({ items: [item], page: 1, totalCount: 1, pageSize: 25 }))
+      .mockResolvedValueOnce(Response.json({
+        ...details('A'), title: item.title, content: '__I\u0307Ş.* metin__ ve [iş.*](https://example.com/is)'
+      }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ış.*' } });
+    fireEvent.click(await screen.findByText('İŞ.*'));
+    await screen.findByText('Düzenle');
+    expect(container.querySelectorAll('.search-item mark')).toHaveLength(2);
+    expect(container.querySelector('.detail-card h4 mark')?.textContent).toBe('İŞ.*');
+    expect(container.querySelector('.markdown-rendered strong mark')?.textContent).toBe('İŞ.*');
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://example.com/is');
+    expect(screen.getByRole('link').querySelector('mark')?.textContent).toBe('iş.*');
+  });
+
+  it('saves the full versioned note, locks the editor and removes a result that stops matching', async () => {
+    const { fetch, onSaved, onClose, params } = setup();
+    await screen.findByText('Plan');
+    fireEvent.change(screen.getByLabelText('Başlangıç tarihi'), { target: { value: date } });
+    let finish!: (response: Response) => void;
+    fetch.mockResolvedValueOnce(Response.json(details('Plan')))
+      .mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce(page([]));
+    fireEvent.click(await screen.findByText('Plan'));
+    fireEvent.click(await screen.findByText('Düzenle'));
+    const body = screen.getByDisplayValue<HTMLTextAreaElement>('**Tam metin**');
+    fireEvent.change(body, { target: { value: 'Değişti' } });
+    fireEvent.click(screen.getByText('Değişiklikleri Kaydet'));
+    expect(body.disabled).toBe(true);
+    const [url, request] = fetch.mock.lastCall!;
+    expect(url).toBe('/api/notes/Plan');
+    expect(request?.method).toBe('PUT');
+    expect(JSON.parse(String(request?.body))).toEqual({
+      title: 'Plan', version: 'version-Plan', content: 'Değişti', tagIds: []
+    });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(screen.getByLabelText('Aramayı kapat'));
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => finish(Response.json({ ...details('Plan'), content: 'Değişti', version: 'new' })));
+    await screen.findByText('Eşleşen not bulunamadı.');
+    expect(params().get('from')).toBe(date);
+    expect(screen.queryByText('Düzenle')).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('retries only the read if refreshing results after a save fails', async () => {
+    const { fetch, onSaved } = setup();
+    fetch.mockResolvedValueOnce(Response.json(details('Plan')))
+      .mockResolvedValueOnce(Response.json({ ...details('Plan'), title: 'Yeni', version: 'new' }))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(page(['Yeni']));
+    fireEvent.click(await screen.findByText('Plan'));
+    fireEvent.click(await screen.findByText('Düzenle'));
+    fireEvent.change(screen.getByLabelText('Başlık'), { target: { value: 'Yeni' } });
+    fireEvent.click(screen.getByText('Değişiklikleri Kaydet'));
+    await screen.findByRole('alert');
+    expect(screen.getByText('Kaydedildi')).toBeTruthy();
+    fireEvent.click(screen.getByText('Tekrar dene'));
+    await screen.findByText('Yeni');
+    expect(fetch.mock.calls.filter(([, options]) => options?.method === 'PUT')).toHaveLength(1);
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a recovered draft after a conflict and guards Escape, close and the nested tag picker', async () => {
+    const { fetch, onClose, onSaved } = setup();
+    const key = 'dagile:draft:' + date + ':Plan';
+    sessionStorage.setItem(key, JSON.stringify({ title: 'Taslak', content: 'Metin', version: 'old', tagIds: [] }));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      fetch.mockResolvedValueOnce(Response.json(details('Plan'))).mockResolvedValueOnce(new Response(null, { status: 409 }));
+      fireEvent.click(await screen.findByText('Plan'));
+      fireEvent.click(await screen.findByText('Düzenle'));
+      fireEvent.click(screen.getByText('Ekle'));
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog', { name: 'Etiket seçici' })).toBeNull();
+      expect(confirm).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('Değişiklikleri Kaydet'));
+      await screen.findByRole('alert');
+      expect(JSON.parse(String(fetch.mock.lastCall![1]?.body)).version).toBe('old');
+      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.click(screen.getByLabelText('Aramayı kapat'));
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(screen.getByDisplayValue('Taslak')).toBeTruthy();
+      expect(sessionStorage.getItem(key)).toContain('Taslak');
+      expect(onClose).not.toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
+      confirm.mockReturnValue(true);
+      fireEvent.click(screen.getByText('Geri'));
+      expect(sessionStorage.getItem(key)).toBeNull();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('opens the matching calendar month and focuses the day without opening an editor', async () => {
+    const target = '2041-02-16';
+    const fetch = vi.fn(async (url: string) => {
+      if (url === '/api/tags') return Response.json([]);
+      if (url.includes('calendar')) return Response.json({
+        year: 2041, month: 2, monthName: 'Şubat', weeks: [{ days: [{ ...day([]), date: target }] }]
+      });
+      if (url.includes('search')) return page(['Plan']);
+      return Response.json({ ...details('Plan'), date: target });
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<App />);
+    fireEvent.click(screen.getByText('Ara ve Filtrele'));
+    fireEvent.click(await screen.findByText('Plan'));
+    fireEvent.click(await screen.findByText('Takvimde göster'));
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toContain(target));
+    expect(fetch.mock.lastCall![0]).toBe('/api/calendar/month?year=2041&month=2');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

@@ -303,3 +303,9 @@
     font-weight: 700;
   }
 }
+
+.day-card:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -4px;
+  background: var(--accent-soft);
+}

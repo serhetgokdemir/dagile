@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteSearchQuery } from '../api';
 import { ErrorNotice } from '../ErrorNotice';
 import { TagChips } from '../tags/TagChips';
 import type { TagCatalog } from '../tags/useTags';
+import { useToday } from '../calendar/useToday';
+import { datePresets } from './datePresets';
 import { SearchIcon } from './SearchIcon';
 import { maxDate, minDate } from './useNoteSearch';
 
@@ -16,6 +18,8 @@ type Props = {
 
 export function SearchFilters({ catalog, query, update, clear, invalid }: Props) {
   const { tags, tagsLoading, tagsError } = catalog;
+  const today = useToday();
+  const presets = useMemo(() => datePresets(new Date(today + 'T12:00:00')), [today]);
   const [open, setOpen] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -97,6 +101,14 @@ export function SearchFilters({ catalog, query, update, clear, invalid }: Props)
           clear();
           input.current?.focus();
         }}>Filtreleri temizle</button>
+      </div>
+
+      <div className="search-presets" role="group" aria-label="Hızlı tarih seçimi">
+        {presets.map(({ label, from, to }) => {
+          const active = query.from === from && query.to === to;
+          return <button type="button" key={label} aria-pressed={active}
+            onClick={() => update(active ? { from: '', to: '' } : { from, to })}>{label}</button>;
+        })}
       </div>
 
       {selected.length > 0 && <TagChips tags={selected} onRemove={toggleTag} />}

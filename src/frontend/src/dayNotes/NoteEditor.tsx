@@ -12,7 +12,7 @@ type Props = {
   catalog: TagCatalog;
   saving: boolean;
   onBack: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   draft: NoteDraft;
   dirty: boolean;
   restored: boolean;
@@ -42,7 +42,7 @@ export function NoteEditor({ note, catalog, saving, draft, dirty, restored, onCh
           <button className="ghost-button" type="button" onClick={onBack} disabled={saving}>
             Geri
           </button>
-          {isEditing && <DeleteNoteButton onDelete={onDelete} disabled={saving} />}
+          {isEditing && onDelete && <DeleteNoteButton onDelete={onDelete} disabled={saving} />}
         </div>
       </div>
 
