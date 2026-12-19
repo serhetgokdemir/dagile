@@ -66,7 +66,7 @@ export function SearchDialog({ catalog, onClose, onShowDate, onSaved }: Props) {
   }
 
   return (
-    <div className="modal-overlay search-overlay" role="presentation"
+    <div className="modal-overlay" role="presentation"
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <aside ref={dialog} className="note-modal search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
         <header className="search-header">

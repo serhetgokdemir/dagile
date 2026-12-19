@@ -1,5 +1,5 @@
 .markdown-preview-panel {
-  min-height: 280px;
+  min-height: 0;
   border: 1px solid rgba(17, 17, 17, 0.14);
   border-radius: 14px;
   background: rgba(253, 253, 253, 0.92);
