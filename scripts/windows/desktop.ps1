@@ -3,18 +3,20 @@ param([string]$Action)
 
 $ErrorActionPreference = 'Stop'
 $repo = (Get-Item -LiteralPath "$PSScriptRoot/../..").FullName
-$launcherArgs = '-NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "{0}" launch' -f $PSCommandPath
+$launcherArgs = '-NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "{0}" launch' -f [IO.Path]::GetFullPath($PSCommandPath)
 
 function Get-DagileShortcut([string]$Path) {
-    $shell = New-Object -ComObject WScript.Shell
-    return $shell.CreateShortcut($Path)
+    if (-not ('Dagile.WindowsShortcut' -as [type])) {
+        Add-Type -LiteralPath "$PSScriptRoot/WindowsShortcut.cs"
+    }
+    return [Dagile.WindowsShortcut]::new($Path)
 }
 
 function Save-DagileShortcut($Link, $Mode, $Project) {
     $Link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
     $Link.Arguments = $launcherArgs
     $Link.WorkingDirectory = $repo
-    $Link.IconLocation = "$PSScriptRoot\Dagile.ico,0"
+    $Link.IconLocation = Join-Path $PSScriptRoot 'Dagile.ico'
     $Link.Description = "Dagile | $Mode | $Project"
     $Link.Save()
 }

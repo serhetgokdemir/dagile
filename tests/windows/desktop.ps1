@@ -31,7 +31,7 @@ try {
         $output = & "$repo\dagile.cmd" invalid 2>&1
         $ErrorActionPreference = 'Stop'
         Assert-True ($LASTEXITCODE -eq 1 -and "$output" -match 'install-local') 'CMD giriş noktası çalışmadı.'
-        # Exercise the actual Windows Forms, icon and WScript.Shell link implementation.
+        # Exercise Windows Forms, the icon and the Unicode Shell link implementation.
         $menu = New-DagileMenu
         try {
             Assert-True ($menu.AcceptButton.Text -eq 'Ajandayı Aç') 'Menü varsayılanı yanlış.'
@@ -96,8 +96,11 @@ try {
     $link = Get-DagileShortcut $shortcut
     Assert-True ($trace.Contains('start docker')) 'Docker Desktop açılmadı.'
     Assert-True ($link.Description -eq 'Dagile | standalone | dagile-test') 'Seçim kaydedilmedi.'
-    Assert-True ($link.Arguments.EndsWith(('-File "{0}" launch' -f $scriptPath))) 'Kısayol yolu hatalı.'
-    Assert-True ($link.IconLocation -match 'Dagile\.ico') 'Simge kaydedilmedi.'
+    $expected = '-File "{0}" launch' -f $scriptPath
+    Assert-True ($link.Arguments.EndsWith($expected, [StringComparison]::OrdinalIgnoreCase)) "Kısayol yolu hatalı. Beklenen son bölüm [$expected], okunan [$($link.Arguments)]"
+    Assert-True ($link.WorkingDirectory -eq $repo) "Çalışma klasörü hatalı. Beklenen [$repo], okunan [$($link.WorkingDirectory)]"
+    $icon = (Get-Item -LiteralPath "$source/windows/Dagile.ico").FullName
+    Assert-True ($link.IconLocation -eq $icon) "Simge yolu hatalı. Beklenen [$icon], okunan [$($link.IconLocation)]"
     Assert-True (($trace -match 'compose.standalone.yaml up .*--build$').Count -gt 0) 'Bağımsız kurulum eksik.'
     $existing = 'web', 'api', 'db'
     Assert-Rejected install-local 'Diğer veritabanı'
@@ -152,7 +155,11 @@ try {
     Assert-Rejected install 'bu repoya ait'
     Assert-Rejected uninstall 'bu repoya ait'
     Assert-True (Test-Path -LiteralPath $shortcut) 'Başka kısayol silindi.'
-    Write-Host 'Windows başlatıcı testleri geçti.'
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force
 }
+
+# Report success only after all assertions and cleanup. Otherwise GitHub Actions
+# inherits the expected exit code 1 from the invalid CMD invocation.
+Write-Host 'Windows başlatıcı testleri geçti.'
+exit 0
