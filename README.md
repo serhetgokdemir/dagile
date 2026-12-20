@@ -2,11 +2,13 @@
 
 Dagile, toplantı notlarını, sprint planlarını ve hatırlatmaları aylık takvimde tutabileceğin bir ajanda. Notlarını Markdown ile yazabilir, etiketleyebilir ve tüm takvimde arayabilirsin.
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [macOS masaüstü](#macos-masaüstü) · [Kullanım](#kullanım) · [Yerel geliştirme](#yerel-geliştirme) · [Testler](#testler) · [API](#api)
+[Hızlı başlangıç](#hızlı-başlangıç) · [Windows masaüstü](#windows-masaüstü) · [macOS masaüstü](#macos-masaüstü) · [Kullanım](#kullanım) · [Yerel geliştirme](#yerel-geliştirme) · [Testler](#testler) · [API](#api)
 
 ![Aralık ayı takviminde günlük notlar ve bugünün vurgusu](repo-assets/mainmenu.png)
 
 ## Hızlı başlangıç
+
+Masaüstüne kısayol eklemek istiyorsan doğrudan [Windows](#windows-masaüstü) veya [macOS](#macos-masaüstü) kurulumuna geç.
 
 Docker Desktop ve Docker Compose v2 veya üzeri kuruluysa proje kökünde aşağıdaki komutu çalıştır. Bu seçenek PostgreSQL’i de Docker içinde başlatır.
 
@@ -31,6 +33,45 @@ make docker-standalone
 - Docker modunu değiştirmeden önce `make docker-down` çalıştır. Bu komut kalıcı verileri korur.
 - Günlükleri `make docker-logs` ile izle. Web portunu değiştirmek için örneğin `DAGILE_PORT=8081 make docker-standalone` kullan.
 - Web arayüzü yalnızca `127.0.0.1` üzerinde yayımlanır. Nginx, `/api` ve `/health` isteklerini Docker ağı üzerinden API’ye iletir.
+
+## Windows masaüstü
+
+Docker Desktop’ı kur ve ilk açılışı tamamla. Linux container modunu kullan. Başlatıcı Windows PowerShell 5.1 ile çalışır. Standart kurulum için Make, .NET SDK, Node.js veya PostgreSQL kurmana gerek yok.
+
+### İlk kurulum
+
+Git kullanıyorsan PowerShell’de repoyu indirip proje klasörüne geç.
+
+```powershell
+git clone https://github.com/serhetgokdemir/dagile.git
+cd dagile
+```
+
+Git kullanmıyorsan güvenilir kaynaktan indirdiğin ZIP dosyasının **Özellikler** penceresinde **Engellemeyi kaldır** seçeneği görünüyorsa işaretleyip uygula. Arşivi kalıcı bir klasöre çıkar. `dagile.cmd` dosyasının bulunduğu klasörde PowerShell aç.
+
+Yeni bir ajanda için şu komutu çalıştır.
+
+```powershell
+.\dagile.cmd install
+```
+
+Kurulum ilk kez çalışırken internet gerekir. Docker imajları derlenir, PostgreSQL dahil tüm servisler başlar. Arayüz ve API hazır olduğunda masaüstüne **Dagile** kısayolu eklenir.
+
+**Bilgisayarındaki PostgreSQL’de mevcut notların varsa** kurulumda `.\dagile.cmd install-local` kullan. PostgreSQL’in açık olması gerekir. Özel bağlantı bilgilerini ve web portunu kurulumdan önce [`.env` dosyasında](#yapılandırma) ayarla. İki kurulum arasında otomatik veri aktarımı yoktur. Mod değiştirmek için önce `docker compose -f compose.yaml -f compose.standalone.yaml down` çalıştır, ardından istediğin kurulum komutunu kullan.
+
+### Kısayolu kullanma
+
+Masaüstündeki **Dagile** simgesine çift tıkla. Gerektiğinde Docker Desktop ve Dagile servisleri açılır. Başlatıcı sayfa hazır olunca varsayılan tarayıcına gider. Servisler zaten çalışıyorsa **Ajandayı Aç**, **Servisleri Durdur** veya **Vazgeç** seçeneklerini görürsün. Kurulumdan hemen sonra da bu menü açılır.
+
+Sekmeyi kapatmak servisleri durdurmaz. Durdurmak için önce notlarını kaydet, ardından simgeye tekrar çift tıklayıp **Servisleri Durdur** seçeneğini kullan. Docker Desktop ve bilgisayardaki PostgreSQL çalışmaya devam eder.
+
+| Proje klasöründe çalıştırılacak komut | İşlev |
+| --- | --- |
+| `.\dagile.cmd update` | Güncel koddan imajları derler ve kısayolu yeniler. Veritabanı seçimini korur. Önce Git ile `git pull` çalıştır veya güncel dosyaları aynı klasöre çıkar. |
+| `.\dagile.cmd refresh-launcher` | Docker’a dokunmadan mevcut kısayolu yeniler. |
+| `.\dagile.cmd uninstall` | Yalnızca bu repoya bağlı kısayolu kaldırır. Servisler, notlar ve repo korunur. |
+
+Kısayol repo klasöründeki betiği kullanır. Klasörü taşıyacaksan önce kısayolu kaldır, ardından yeni konumda aynı kurulum komutunu çalıştır. Docker’daki notlarına erişebilmek için Compose proje adını koru. Varsayılan olarak bu ad klasör adından gelir.
 
 ## macOS masaüstü
 
@@ -151,6 +192,7 @@ Yerel bağlantı ayarlarını değiştirirsen hazırlık betiği ile API’nin a
 | `make integration-test` | Gerçek API ve geçici PostgreSQL ile entegrasyon testleri |
 | `make test integration-test` | Ön yüz ve backend testlerinin tamamı |
 | `make desktop-test` | macOS’ta geçici bir masaüstünde gerçek uygulama derleme ve imzalama, sahte Docker ve HTTP yanıtlarıyla başlatıcı testleri |
+| `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\windows\desktop.ps1` | Windows’ta geçici kısayol, menü ve CMD giriş noktası ile sahte Docker ve HTTP yanıtları üzerinden başlatıcı testleri |
 
 Entegrasyon testleri için Unix soketleri ve `PATH` içinde `initdb` ile `pg_ctl` gerekir. Testleri normal kullanıcıyla çalıştır. Testler kendi geçici veritabanlarını kurar ve bitince temizler. macOS Homebrew kurulumunda `postmaster` başlatılamazsa `LC_ALL=C make integration-test` komutunu dene. `dotnet test Dagile.slnx` her iki .NET test projesini de çalıştırır.
 
@@ -194,6 +236,7 @@ GET /api/notes/search?q=sprint&from=2026-12-01&to=2026-12-31&page=1&pageSize=25&
 | [Dagile.Infrastructure](src/backend/Dagile.Infrastructure) | PostgreSQL, EF Core ve migration’lar |
 | [Ön yüz testleri](src/frontend/tests) ve [backend testleri](tests/backend) | Vitest ve xUnit test projeleri |
 | [scripts](scripts) ve [Makefile](Makefile) | Yerel kurulum, çalıştırma, derleme ve test komutları |
+| [dagile.cmd](dagile.cmd) ve [scripts/windows](scripts/windows) | Windows masaüstü kurulumu ve PowerShell başlatıcısı |
 
 ## Planlanan özellikler
 

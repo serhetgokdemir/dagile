@@ -1,0 +1,29 @@
+name: Windows desktop
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - dagile.cmd
+      - scripts/windows/**
+      - tests/windows/**
+      - .github/workflows/windows-desktop.yml
+  pull_request:
+    paths:
+      - dagile.cmd
+      - scripts/windows/**
+      - tests/windows/**
+      - .github/workflows/windows-desktop.yml
+
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test launcher with Windows PowerShell
+        shell: powershell
+        run: .\tests\windows\desktop.ps1
